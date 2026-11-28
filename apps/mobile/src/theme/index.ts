@@ -1,12 +1,17 @@
+import { Platform } from 'react-native';
+
 /**
  * Theme & Color System for Bug Root Cause Predictor
- * Designed for professional developer tooling aesthetics with dark and light themes.
+ * Aligned with the Stitch "Utilitarian Braun-Linear Hybrid" design system.
  */
 
 export interface ThemeColors {
   background: string;
   surface: string;
   surfaceVariant: string;
+  surfaceContainer: string;
+  surfaceContainerHigh: string;
+  surfaceContainerLowest: string;
   surfaceBorder: string;
   surfaceBorderFocused: string;
   
@@ -18,6 +23,9 @@ export interface ThemeColors {
   secondary: string;
   secondaryLight: string;
   secondaryForeground: string;
+
+  tertiary: string;
+  tertiaryBg: string;
 
   text: string;
   textSecondary: string;
@@ -47,96 +55,116 @@ export interface ThemeColors {
 
   badgeBackground: string;
   badgeText: string;
+
+  keycapLip: string;
 }
 
 export const DarkThemeColors: ThemeColors = {
-  background: '#0B0F19',
-  surface: '#111827',
-  surfaceVariant: '#1F2937',
-  surfaceBorder: '#374151',
-  surfaceBorderFocused: '#60A5FA',
+  background: '#131312',
+  surface: '#1E1E1C',
+  surfaceVariant: '#2A2A29',
+  surfaceContainer: '#20201E',
+  surfaceContainerHigh: '#2A2A29',
+  surfaceContainerLowest: '#0E0E0D',
+  surfaceBorder: '#2C2C29',
+  surfaceBorderFocused: '#D97757',
 
-  primary: '#3B82F6',
-  primaryLight: '#60A5FA',
-  primaryDark: '#1D4ED8',
-  primaryForeground: '#FFFFFF',
+  // Primary Terracotta
+  primary: '#D97757',
+  primaryLight: '#FFB59E',
+  primaryDark: '#93462A',
+  primaryForeground: '#141413',
 
-  secondary: '#10B981',
-  secondaryLight: '#34D399',
-  secondaryForeground: '#FFFFFF',
+  secondary: '#C7C6C2',
+  secondaryLight: '#EDEDEC',
+  secondaryForeground: '#141413',
 
-  text: '#F9FAFB',
-  textSecondary: '#D1D5DB',
-  textMuted: '#9CA3AF',
+  // Mint / Teal
+  tertiary: '#5EDAC7',
+  tertiaryBg: 'rgba(94, 218, 199, 0.12)',
 
-  critical: '#F87171',
-  criticalBg: 'rgba(239, 68, 68, 0.15)',
-  criticalBorder: 'rgba(239, 68, 68, 0.4)',
+  text: '#EDEDEC',
+  textSecondary: '#C7C6C2',
+  textMuted: '#888884',
 
-  warning: '#FBBF24',
-  warningBg: 'rgba(245, 158, 11, 0.15)',
-  warningBorder: 'rgba(245, 158, 11, 0.4)',
+  critical: '#E5484D',
+  criticalBg: 'rgba(229, 72, 77, 0.15)',
+  criticalBorder: 'rgba(229, 72, 77, 0.4)',
 
-  success: '#34D399',
-  successBg: 'rgba(16, 185, 129, 0.15)',
-  successBorder: 'rgba(16, 185, 129, 0.4)',
+  warning: '#D97757',
+  warningBg: 'rgba(217, 119, 87, 0.15)',
+  warningBorder: 'rgba(217, 119, 87, 0.4)',
 
-  info: '#38BDF8',
-  infoBg: 'rgba(56, 189, 248, 0.15)',
-  infoBorder: 'rgba(56, 189, 248, 0.4)',
+  success: '#5EDAC7',
+  successBg: 'rgba(94, 218, 199, 0.15)',
+  successBorder: 'rgba(94, 218, 199, 0.4)',
 
-  codeBackground: '#030712',
-  codeText: '#E5E7EB',
-  codeKeyword: '#93C5FD',
-  codeLineNumber: '#6B7280',
+  info: '#7DF7E3',
+  infoBg: 'rgba(125, 247, 227, 0.15)',
+  infoBorder: 'rgba(125, 247, 227, 0.4)',
 
-  badgeBackground: '#1F2937',
-  badgeText: '#93C5FD',
+  codeBackground: '#0E0E0D',
+  codeText: '#EDEDEC',
+  codeKeyword: '#D97757',
+  codeLineNumber: '#55433D',
+
+  badgeBackground: '#20201E',
+  badgeText: '#D97757',
+
+  keycapLip: '#93462A',
 };
 
 export const LightThemeColors: ThemeColors = {
-  background: '#F8FAFC',
+  background: '#F5F4F0',
   surface: '#FFFFFF',
-  surfaceVariant: '#F1F5F9',
-  surfaceBorder: '#E2E8F0',
-  surfaceBorderFocused: '#3867F6',
+  surfaceVariant: '#EBE9E1',
+  surfaceContainer: '#F0EFEA',
+  surfaceContainerHigh: '#E5E3DC',
+  surfaceContainerLowest: '#FAF9F6',
+  surfaceBorder: '#DCDAD1',
+  surfaceBorderFocused: '#D97757',
 
-  primary: '#3867F6',
-  primaryLight: '#2563EB',
-  primaryDark: '#1D4ED8',
+  primary: '#D97757',
+  primaryLight: '#B8583B',
+  primaryDark: '#93462A',
   primaryForeground: '#FFFFFF',
 
-  secondary: '#10B981',
-  secondaryLight: '#059669',
+  secondary: '#4A4A46',
+  secondaryLight: '#2C2C29',
   secondaryForeground: '#FFFFFF',
 
-  text: '#0F172A',
-  textSecondary: '#334155',
-  textMuted: '#64748B',
+  tertiary: '#09A493',
+  tertiaryBg: 'rgba(9, 164, 147, 0.12)',
 
-  critical: '#DC2626',
-  criticalBg: '#FEF2F2',
-  criticalBorder: '#FCA5A5',
+  text: '#1C1C1A',
+  textSecondary: '#464744',
+  textMuted: '#7A7A76',
 
-  warning: '#D97706',
-  warningBg: '#FFFBEB',
-  warningBorder: '#FDE68A',
+  critical: '#D9383E',
+  criticalBg: '#FDF2F2',
+  criticalBorder: '#F8B4B7',
 
-  success: '#16A34A',
-  successBg: '#F0FDF4',
-  successBorder: '#BBF7D0',
+  warning: '#D97757',
+  warningBg: '#FFF7F5',
+  warningBorder: '#F5C4B5',
+
+  success: '#09A493',
+  successBg: '#F0FAF8',
+  successBorder: '#A3E5DC',
 
   info: '#0284C7',
   infoBg: '#F0F9FF',
   infoBorder: '#BAE6FD',
 
-  codeBackground: '#0F172A',
-  codeText: '#F8FAFC',
-  codeKeyword: '#93C5FD',
-  codeLineNumber: '#64748B',
+  codeBackground: '#1C1C1A',
+  codeText: '#F5F4F0',
+  codeKeyword: '#FFB59E',
+  codeLineNumber: '#7A7A76',
 
-  badgeBackground: '#EFF6FF',
-  badgeText: '#1D4ED8',
+  badgeBackground: '#F0EFEA',
+  badgeText: '#D97757',
+
+  keycapLip: '#93462A',
 };
 
 export const Spacing = {
@@ -150,30 +178,33 @@ export const Spacing = {
 };
 
 export const BorderRadius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 18,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  xl: 12,
   full: 9999,
 };
 
+const monoFont = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
+
 export const Typography = {
   titleLarge: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700' as const,
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
   },
   titleMedium: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '600' as const,
     letterSpacing: -0.3,
   },
   titleSmall: {
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '600' as const,
+    letterSpacing: -0.2,
   },
   bodyLarge: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '400' as const,
     lineHeight: 22,
   },
@@ -188,7 +219,7 @@ export const Typography = {
     lineHeight: 16,
   },
   labelLarge: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600' as const,
   },
   labelMedium: {
@@ -196,8 +227,14 @@ export const Typography = {
     fontWeight: '600' as const,
   },
   code: {
-    fontFamily: 'Courier',
-    fontSize: 13,
+    fontFamily: monoFont,
+    fontSize: 12,
     lineHeight: 18,
+  },
+  monoLabel: {
+    fontFamily: monoFont,
+    fontSize: 11,
+    fontWeight: '600' as const,
+    letterSpacing: 0.5,
   },
 };

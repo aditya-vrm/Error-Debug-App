@@ -59,24 +59,50 @@ export const Button: React.FC<ButtonProps> = ({
     if (disabled) return colors.textMuted;
     switch (variant) {
       case 'primary':
+        return '#141413'; // Dark high-contrast text on terracotta keycap
       case 'danger':
         return '#FFFFFF';
       case 'secondary':
         return colors.text;
       case 'outline':
-        return colors.primaryLight;
+        return colors.primary;
       case 'ghost':
         return colors.textSecondary;
       default:
-        return '#FFFFFF';
+        return '#141413';
     }
   };
 
   const getBorderColor = () => {
     if (variant === 'outline') {
-      return disabled ? colors.surfaceBorder : colors.primaryLight;
+      return disabled ? colors.surfaceBorder : colors.primary;
+    }
+    if (variant === 'secondary') {
+      return colors.surfaceBorder;
     }
     return 'transparent';
+  };
+
+  const getKeycapStyle = (): ViewStyle => {
+    if (disabled) return {};
+    if (variant === 'primary') {
+      return {
+        borderBottomWidth: 3,
+        borderBottomColor: colors.keycapLip,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255, 255, 255, 0.25)',
+      };
+    }
+    if (variant === 'secondary') {
+      return {
+        borderWidth: 1,
+        borderColor: colors.surfaceBorder,
+        borderBottomWidth: 2,
+        borderBottomColor: '#0E0E0D',
+        borderTopColor: 'rgba(255, 255, 255, 0.08)',
+      };
+    }
+    return {};
   };
 
   const getPadding = () => {
@@ -126,6 +152,7 @@ export const Button: React.FC<ButtonProps> = ({
           borderColor: getBorderColor(),
           borderWidth: variant === 'outline' ? 1.5 : 0,
         },
+        getKeycapStyle(),
         style,
       ]}
     >

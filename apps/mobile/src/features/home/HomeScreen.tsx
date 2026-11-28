@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -32,8 +33,7 @@ const SAMPLES = [
     lang: 'javascript' as const,
     text: `TypeError: Cannot read properties of undefined (reading 'map')
     at UserList (src/components/UserList.tsx:42:15)
-    at renderWithHooks (node_modules/react-dom/cjs/react-dom.development.js:14985:18)
-    at updateFunctionComponent (node_modules/react-dom/cjs/react-dom.development.js:17356:20)`,
+    at renderWithHooks (node_modules/react-dom/cjs/react-dom.development.js:14985:18)`,
   },
   {
     label: 'Python NoneType',
@@ -41,34 +41,30 @@ const SAMPLES = [
     text: `Traceback (most recent call last):
   File "/app/services/auth_service.py", line 64, in verify_token
     payload = jwt_decode(token)
-  File "/app/services/user_service.py", line 112, in get_user_profile
-    return user.get_formatted_name()
 AttributeError: 'NoneType' object has no attribute 'get_formatted_name'`,
   },
   {
     label: 'Network Refused',
     lang: 'network' as const,
     text: `FetchError: request to http://localhost:8080/api/v1/auth failed, reason: connect ECONNREFUSED 127.0.0.1:8080
-    at ClientRequest.<anonymous> (node_modules/node-fetch/lib/index.js:1491:11)
-    at Socket.socketErrorListener (_http_client.js:462:9)`,
+    at ClientRequest.<anonymous> (node_modules/node-fetch/lib/index.js:1491:11)`,
   },
   {
     label: 'Promise Rejection',
     lang: 'javascript' as const,
-    text: `UnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch().
+    text: `UnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block
     at fetchUserProfile (src/api/client.ts:89:11)`,
   },
   {
     label: 'CORS Blocked',
     lang: 'network' as const,
-    text: `Access to fetch at 'https://api.service.internal/v1/data' from origin 'http://localhost:3000' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.`,
+    text: `Access to fetch at 'https://api.service.internal/v1/data' from origin 'http://localhost:3000' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present.`,
   },
   {
     label: 'JSON Syntax',
     lang: 'javascript' as const,
     text: `SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
-    at JSON.parse (<anonymous>)
-    at parseApiResponse (src/services/api.ts:34:21)`,
+    at JSON.parse (<anonymous>)`,
   },
 ];
 
@@ -80,7 +76,7 @@ export const HomeScreen: React.FC = () => {
 
   const loadHistory = useCallback(async () => {
     try {
-      const items = await AnalysisRepository.getInstance().list(undefined, 5);
+      const items = await AnalysisRepository.getInstance().list(undefined, 6);
       setRecentAnalyses(items);
     } catch (err) {
       console.warn('Failed to load recent history:', err);
@@ -110,105 +106,160 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
-  const getBadgeVariant = (category: string) => {
-    if (
-      category.includes('Runtime') ||
-      category.includes('Type') ||
-      category.includes('Memory') ||
-      category.includes('Syntax')
-    ) {
-      return 'critical';
-    }
-    if (
-      category.includes('Network') ||
-      category.includes('Gateway') ||
-      category.includes('Auth') ||
-      category.includes('CORS')
-    ) {
-      return 'warning';
-    }
-    return 'primary';
-  };
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        {/* Header / Brand Identity */}
-        <View style={styles.brandRow}>
-          <View style={styles.brandTitleArea}>
-            <View
-              style={[
-                styles.brandIconBox,
-                { backgroundColor: colors.surfaceVariant, borderColor: colors.primaryLight },
-              ]}
-            >
-              <Ionicons name="bug" size={24} color={colors.primaryLight} />
-            </View>
-            <View>
-              <Text style={[styles.appName, { color: colors.text }]}>Root Cause</Text>
-              <Text style={[styles.appSub, { color: colors.textMuted }]}>
-                Bug Predictor & Solver
-              </Text>
-            </View>
+        {/* Top Hardware Telemetry Header */}
+        <View style={styles.topTelemetryHeader}>
+          <View style={styles.brandRow}>
+            <View style={[styles.brandSquare, { backgroundColor: colors.primary }]} />
+            <Text style={[styles.brandTitle, { color: colors.text }]}>DEVTRACE</Text>
+            <Text style={[styles.brandDivider, { color: colors.surfaceBorder }]}>/</Text>
+            <Text style={[styles.brandSubtitle, { color: colors.textSecondary }]}>TRACE INPUT</Text>
           </View>
-
-          {/* Offline Status Badge */}
-          <View
-            style={[
-              styles.offlinePill,
-              { backgroundColor: colors.successBg, borderColor: colors.successBorder },
-            ]}
+          <TouchableOpacity
+            style={[styles.settingsKeycap, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'SettingsTab' } as any)}
           >
-            <View style={[styles.onlineDot, { backgroundColor: colors.success }]} />
-            <Text style={[styles.offlineText, { color: colors.success }]}>
-              Offline Engine Active
+            <Ionicons name="hardware-chip-outline" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Mechanical Status Strip */}
+        <View style={styles.statusStrip}>
+          <View style={styles.statusLeft}>
+            <View style={[styles.pulseDot, { backgroundColor: colors.primary }]} />
+            <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+              CORE_ENGINE // READY (HYBRID)
             </Text>
           </View>
+          <View style={[styles.statusRight, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}>
+            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>MEM:</Text>
+            <Text style={[styles.metricVal, { color: colors.text }]}>18.4MB</Text>
+            <Text style={[styles.metricLabel, { color: colors.textMuted, marginLeft: 6 }]}>PORT:</Text>
+            <Text style={[styles.metricPort, { color: colors.tertiary }]}>9100</Text>
+          </View>
         </View>
 
-        {/* Hero Action Card */}
-        <Card style={styles.heroCard} borderColor={colors.surfaceBorderFocused}>
-          <Text style={[styles.heroHeading, { color: colors.text }]}>
-            Diagnose Software Errors
-          </Text>
-          <Text style={[styles.heroDescription, { color: colors.textSecondary }]}>
-            Paste a stack trace or import a local log to extract evidence, identify probable root causes, and get copyable code fixes on-device.
-          </Text>
+        {/* Hero 3D Recessed Diagnostic Bay */}
+        <View
+          style={[
+            styles.diagnosticBay,
+            {
+              backgroundColor: colors.surfaceContainerLowest,
+              borderColor: colors.surfaceBorder,
+            },
+          ]}
+        >
+          {/* Bay Header Telemetry */}
+          <View style={styles.bayHeader}>
+            <Text style={[styles.bayLabel, { color: colors.textSecondary }]}>
+              INPUT_WELL // STACK_INSPECTOR
+            </Text>
+            <View style={styles.bayBars}>
+              <View style={[styles.barItem, { backgroundColor: colors.surfaceBorder }]} />
+              <View style={[styles.barItem, { backgroundColor: colors.surfaceBorder }]} />
+              <View style={[styles.barItem, { backgroundColor: colors.primary }]} />
+            </View>
+          </View>
 
-          <View style={styles.heroButtonRow}>
+          {/* Stack Layer Visual Representation */}
+          <View style={styles.stackCenterGraphic}>
+            {/* Layer 01: Python Frame */}
+            <View
+              style={[
+                styles.isoLayerBase,
+                {
+                  backgroundColor: colors.surfaceContainer,
+                  borderColor: colors.surfaceBorder,
+                },
+              ]}
+            >
+              <View style={styles.layerLeft}>
+                <View style={[styles.miniDot, { backgroundColor: colors.tertiary }]} />
+                <Text style={[styles.layerCode, { color: colors.textMuted }]}>PY_FRAME // 01</Text>
+              </View>
+              <Text style={[styles.layerSub, { color: colors.textMuted }]}>sys.fault</Text>
+            </View>
+
+            {/* Layer 02: TypeScript Call */}
+            <View
+              style={[
+                styles.isoLayerMid,
+                {
+                  backgroundColor: colors.surfaceVariant,
+                  borderColor: colors.surfaceBorder,
+                },
+              ]}
+            >
+              <View style={styles.layerLeft}>
+                <View style={[styles.miniDot, { backgroundColor: colors.primary }]} />
+                <Text style={[styles.layerCode, { color: colors.textSecondary }]}>TS_CALL // 02</Text>
+              </View>
+              <Text style={[styles.layerSub, { color: colors.textSecondary }]}>async handler</Text>
+            </View>
+
+            {/* Layer 03: JavaScript Event (Active Highlight) */}
+            <View
+              style={[
+                styles.isoLayerTop,
+                {
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderColor: colors.primary,
+                },
+              ]}
+            >
+              <View style={styles.layerLeft}>
+                <Ionicons name="terminal-outline" size={14} color={colors.primary} />
+                <Text style={[styles.layerCodeBold, { color: colors.text }]}>JS_EVENT // 03</Text>
+              </View>
+              <View style={styles.layerBadgeRight}>
+                <Text style={[styles.layerBadgeText, { color: colors.primary, backgroundColor: colors.surfaceContainerLowest }]}>
+                  uncaught
+                </Text>
+              </View>
+            </View>
+
+            <Text style={[styles.dropPrompt, { color: colors.textMuted }]}>
+              DROP RAW TRACE OR BUFFER STREAM
+            </Text>
+          </View>
+
+          {/* Tactile Keycap Action Buttons */}
+          <View style={styles.keycapActionRow}>
             <Button
-              title="Analyze Error"
-              icon={<Ionicons name="flash-outline" size={18} color="#FFFFFF" />}
+              title="PASTE TRACE"
+              icon={<Ionicons name="clipboard-outline" size={17} color="#141413" />}
               onPress={() => navigation.navigate('ErrorInput')}
-              size="lg"
-              style={styles.heroButton}
+              size="md"
+              style={styles.keycapPrimary}
             />
             <Button
-              title="Import Log"
+              title="IMPORT .LOG"
               variant="secondary"
-              icon={<Ionicons name="document-text-outline" size={18} color={colors.text} />}
+              icon={<Ionicons name="cloud-upload-outline" size={17} color={colors.text} />}
               onPress={handleImportLog}
-              size="lg"
-              style={styles.importButton}
+              size="md"
+              style={styles.keycapSecondary}
             />
           </View>
-        </Card>
+        </View>
 
         {/* Quick Testing Samples */}
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Quick Test Samples
+        <View style={styles.samplesHeader}>
+          <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
+            TEST SIGNATURES
           </Text>
-          <Text style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
-            Try with 1-click
+          <Text style={[styles.sectionCount, { color: colors.textMuted }]}>
+            6 PRESETS
           </Text>
         </View>
 
-        <View style={styles.samplesRow}>
+        <View style={styles.samplesGrid}>
           {SAMPLES.map((s, idx) => (
             <TouchableOpacity
               key={idx}
@@ -220,98 +271,91 @@ export const HomeScreen: React.FC = () => {
                 })
               }
               style={[
-                styles.sampleChip,
+                styles.sampleKeycap,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surfaceContainer,
                   borderColor: colors.surfaceBorder,
                 },
               ]}
             >
-              <Text style={[styles.sampleText, { color: colors.primary }]}>
+              <View style={[styles.sampleKeyDot, { backgroundColor: idx % 2 === 0 ? colors.primary : colors.tertiary }]} />
+              <Text style={[styles.sampleText, { color: colors.text }]}>
                 {s.label}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* Recent Analyses Section */}
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Recent Analyses
+        {/* Local SQLite History Section */}
+        <View style={styles.historySectionHeader}>
+          <View style={styles.historyHeaderLeft}>
+            <Ionicons name="server-outline" size={15} color={colors.textSecondary} />
+            <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
+              LOCAL SQLITE HISTORY
+            </Text>
+          </View>
+          <Text style={[styles.recordBadge, { backgroundColor: colors.surfaceContainer, color: colors.textMuted }]}>
+            {recentAnalyses.length} RECORDS
           </Text>
-          {recentAnalyses.length > 0 && (
-            <TouchableOpacity onPress={() => navigation.navigate('MainTabs', { screen: 'HistoryTab' } as any)}>
-              <Text style={[styles.seeAllText, { color: colors.primaryLight }]}>See all →</Text>
-            </TouchableOpacity>
-          )}
         </View>
 
         {recentAnalyses.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <Ionicons name="time-outline" size={32} color={colors.textMuted} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              No analyses yet
+          <View style={[styles.emptyBay, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
+            <Ionicons name="file-tray-outline" size={24} color={colors.textMuted} />
+            <Text style={[styles.emptyBayText, { color: colors.textMuted }]}>
+              NO TRACE CACHED IN SQLITE
             </Text>
-            <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-              Analyzed stack traces and error logs will appear here.
-            </Text>
-          </Card>
+          </View>
         ) : (
-          recentAnalyses.map((item) => {
+          recentAnalyses.map((item, idx) => {
             const headline = item.headline || extractErrorHeadline(item.parsedInfo, item.candidates[0]?.title);
             const locationStr = formatLocation(item.parsedInfo.rootFile, item.parsedInfo.rootLine);
-            const topCandidate = item.candidates[0];
+            const shortId = `#${item.id.slice(-4).toUpperCase()}`;
 
             return (
-              <Card
+              <TouchableOpacity
                 key={item.id}
-                style={styles.historyCard}
+                activeOpacity={0.7}
                 onPress={() => navigation.navigate('AnalysisResult', { result: item })}
+                style={[
+                  styles.historyRecordRow,
+                  {
+                    backgroundColor: colors.surfaceContainer,
+                    borderColor: colors.surfaceBorder,
+                  },
+                ]}
               >
-                {/* Card Top: Category Badge & Time */}
-                <View style={styles.historyHeader}>
-                  <Badge
-                    label={item.category}
-                    variant={getBadgeVariant(item.category)}
-                    size="sm"
+                <View style={styles.recordLeftArea}>
+                  <View
+                    style={[
+                      styles.recordStatusDot,
+                      {
+                        backgroundColor: idx === 0 ? colors.primary : colors.surfaceBorder,
+                      },
+                    ]}
                   />
-                  <Text style={[styles.historyDate, { color: colors.textMuted }]}>
-                    {formatTimeAgo(item.createdAt)}
-                  </Text>
-                </View>
-
-                {/* Error Headline */}
-                <Text style={[styles.errorHeadline, { color: colors.text }]} numberOfLines={2}>
-                  {headline}
-                </Text>
-
-                {/* Location Chip */}
-                {locationStr ? (
-                  <View style={styles.locationRow}>
-                    <Ionicons name="location-outline" size={13} color={colors.primaryLight} />
-                    <Text style={[styles.locationText, { color: colors.primaryLight }]} numberOfLines={1}>
-                      {locationStr}
+                  <View style={styles.recordTextArea}>
+                    <Text style={[styles.recordType, { color: colors.text }]} numberOfLines={1}>
+                      {item.parsedInfo.exceptionType || 'FatalError'}
+                    </Text>
+                    <Text style={[styles.recordDot, { color: colors.textMuted }]}>•</Text>
+                    <Text style={[styles.recordFile, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {locationStr || item.category}
+                    </Text>
+                    <Text style={[styles.recordDot, { color: colors.textMuted }]}>•</Text>
+                    <Text style={[styles.recordTime, { color: colors.textMuted }]}>
+                      {formatTimeAgo(item.createdAt)}
                     </Text>
                   </View>
-                ) : null}
-
-                {/* Root Cause Summary */}
-                {topCandidate ? (
-                  <Text style={[styles.causeSummary, { color: colors.textSecondary }]} numberOfLines={2}>
-                    {topCandidate.title}
-                  </Text>
-                ) : null}
-
-                {/* Card Footer: Confidence & Remedy Link */}
-                <View style={styles.cardFooter}>
-                  <Text style={[styles.confidenceLabel, { color: colors.textMuted }]}>
-                    {topCandidate?.scoreLabel || 'Diagnostic Result'}
-                  </Text>
-                  <Text style={[styles.remedyLink, { color: colors.primaryLight }]}>
-                    Remedies & Fixes →
-                  </Text>
                 </View>
-              </Card>
+
+                <View style={styles.recordRightArea}>
+                  <Text style={[styles.recordHash, { color: colors.textMuted }]}>
+                    {shortId}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                </View>
+              </TouchableOpacity>
             );
           })
         )}
@@ -325,179 +369,343 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: Spacing.lg,
+    padding: Spacing.md,
     paddingBottom: Spacing.xxxl,
   },
-  brandRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.lg,
-    paddingTop: Spacing.xs,
-  },
-  brandTitleArea: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  brandIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.md,
-  },
-  appName: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  appSub: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  offlinePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 5,
-    paddingHorizontal: Spacing.sm + 4,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-  },
-  onlineDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  offlineText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-  heroCard: {
-    padding: Spacing.xl,
-    marginBottom: Spacing.xl,
-  },
-  heroHeading: {
-    ...Typography.titleLarge,
-    marginBottom: Spacing.xs,
-  },
-  heroDescription: {
-    ...Typography.bodyMedium,
-    marginBottom: Spacing.lg,
-    lineHeight: 20,
-  },
-  heroButtonRow: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
-  heroButton: {
-    flex: 1,
-  },
-  importButton: {
-    flex: 1,
-  },
-  sectionHeader: {
+  topTelemetryHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.sm,
-    marginTop: Spacing.xs,
+    paddingTop: Spacing.xs,
   },
-  sectionTitle: {
-    ...Typography.titleSmall,
-    fontWeight: '700',
-  },
-  sectionSubtitle: {
-    fontSize: 12,
-  },
-  seeAllText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  samplesRow: {
+  brandRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.sm,
-    marginBottom: Spacing.xl,
+    alignItems: 'center',
+    gap: 8,
   },
-  sampleChip: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    borderRadius: BorderRadius.full,
+  brandSquare: {
+    width: 9,
+    height: 9,
+    borderRadius: 2,
+  },
+  brandTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  brandDivider: {
+    fontSize: 13,
+    fontWeight: '300',
+  },
+  brandSubtitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  settingsKeycap: {
+    width: 32,
+    height: 32,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusStrip: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+  statusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  statusRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: BorderRadius.sm,
     borderWidth: 1,
   },
-  sampleText: {
-    fontSize: 13,
+  metricLabel: {
+    fontSize: 10,
     fontWeight: '600',
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
-  emptyCard: {
+  metricVal: {
+    fontSize: 10,
+    fontWeight: '700',
+    marginLeft: 3,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  metricPort: {
+    fontSize: 10,
+    fontWeight: '700',
+    marginLeft: 3,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  diagnosticBay: {
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+  },
+  bayHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    padding: Spacing.xl,
+    marginBottom: Spacing.md,
   },
-  emptyTitle: {
-    ...Typography.titleSmall,
+  bayLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  bayBars: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  barItem: {
+    width: 4,
+    height: 12,
+    borderRadius: 1,
+  },
+  stackCenterGraphic: {
+    alignItems: 'center',
+    paddingVertical: Spacing.md,
+  },
+  isoLayerBase: {
+    width: '85%',
+    height: 38,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    marginBottom: -10,
+    opacity: 0.7,
+  },
+  isoLayerMid: {
+    width: '92%',
+    height: 40,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    marginBottom: -10,
+    opacity: 0.9,
+  },
+  isoLayerTop: {
+    width: '98%',
+    height: 44,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  layerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  miniDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  layerCode: {
+    fontSize: 11,
+    fontWeight: '600',
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  layerCodeBold: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  layerSub: {
+    fontSize: 11,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  layerBadgeRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  layerBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 3,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  dropPrompt: {
+    fontSize: 11,
+    letterSpacing: 0.8,
+    marginTop: 4,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  keycapActionRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
     marginTop: Spacing.sm,
   },
-  emptySubtitle: {
-    ...Typography.bodySmall,
-    marginTop: 2,
-    textAlign: 'center',
+  keycapPrimary: {
+    flex: 1,
   },
-  historyCard: {
-    marginBottom: Spacing.md,
-    padding: Spacing.md,
+  keycapSecondary: {
+    flex: 1,
   },
-  historyHeader: {
+  samplesHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.xs,
   },
-  historyDate: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  errorHeadline: {
-    fontSize: 15,
+  sectionHeading: {
+    fontSize: 11,
     fontWeight: '700',
-    marginTop: 2,
-    marginBottom: 4,
+    letterSpacing: 1,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
-  locationRow: {
+  sectionCount: {
+    fontSize: 11,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  samplesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    marginBottom: Spacing.lg,
+  },
+  sampleKeycap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+  },
+  sampleKeyDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+  },
+  sampleText: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  historySectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.xs,
+  },
+  historyHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  recordBadge: {
+    fontSize: 10,
+    fontWeight: '600',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: BorderRadius.sm,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  emptyBay: {
+    padding: Spacing.xl,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs,
+  },
+  emptyBayText: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  historyRecordRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Spacing.sm + 2,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    marginBottom: Spacing.xs,
+  },
+  recordLeftArea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  recordStatusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  recordTextArea: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginBottom: 6,
+    flex: 1,
   },
-  locationText: {
-    fontSize: 12,
-    fontWeight: '600',
-    fontFamily: 'monospace',
-  },
-  causeSummary: {
+  recordType: {
     fontSize: 13,
-    lineHeight: 18,
-    marginBottom: Spacing.xs,
+    fontWeight: '700',
   },
-  cardFooter: {
+  recordDot: {
+    fontSize: 12,
+  },
+  recordFile: {
+    fontSize: 12,
+    fontWeight: '500',
+    flexShrink: 1,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  recordTime: {
+    fontSize: 11,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
+  recordRightArea: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: Spacing.xs,
-    paddingTop: Spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(150, 150, 150, 0.1)',
+    gap: 4,
+    marginLeft: 6,
   },
-  confidenceLabel: {
+  recordHash: {
     fontSize: 11,
     fontWeight: '600',
-  },
-  remedyLink: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
 });

@@ -23,23 +23,30 @@ const MainTabs: React.FC = () => {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.surfaceContainer,
           borderTopColor: colors.surfaceBorder,
-          height: 60,
+          borderTopWidth: 1,
+          height: 62,
           paddingBottom: 8,
           paddingTop: 6,
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        tabBarLabelStyle: {
+          fontFamily: 'monospace',
+          fontSize: 11,
+          fontWeight: '600',
+          letterSpacing: 0.2,
+        },
       }}
     >
       <Tab.Screen
         name="HomeTab"
         component={HomeScreen}
         options={{
-          tabBarLabel: 'Home',
+          tabBarLabel: 'DIAGNOSE',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Ionicons name="terminal-outline" size={size - 2} color={color} />
           ),
         }}
       />
@@ -47,9 +54,9 @@ const MainTabs: React.FC = () => {
         name="HistoryTab"
         component={HistoryScreen}
         options={{
-          tabBarLabel: 'History',
+          tabBarLabel: 'SQLITE',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time-outline" size={size} color={color} />
+            <Ionicons name="server-outline" size={size - 2} color={color} />
           ),
         }}
       />
@@ -57,9 +64,9 @@ const MainTabs: React.FC = () => {
         name="SettingsTab"
         component={SettingsScreen}
         options={{
-          tabBarLabel: 'Settings',
+          tabBarLabel: 'ENGINE',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
+            <Ionicons name="hardware-chip-outline" size={size - 2} color={color} />
           ),
         }}
       />
@@ -75,10 +82,12 @@ export const RootNavigator: React.FC = () => {
       initialRouteName="MainTabs"
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.surfaceContainer,
         },
         headerTintColor: colors.text,
         headerTitleStyle: {
+          fontFamily: 'monospace',
+          fontSize: 14,
           fontWeight: '700',
         },
         contentStyle: {
@@ -99,12 +108,12 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen
         name="ErrorInput"
         component={ErrorInputScreen}
-        options={{ title: 'Analyze Error' }}
+        options={{ title: 'DEVTRACE // INPUT_WELL' }}
       />
       <Stack.Screen
         name="AnalysisResult"
         component={AnalysisResultsScreen}
-        options={{ title: 'Diagnostic Result' }}
+        options={{ title: 'DEVTRACE // DIAGNOSIS' }}
       />
     </Stack.Navigator>
   );
