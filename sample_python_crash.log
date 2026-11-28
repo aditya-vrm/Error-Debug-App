@@ -1,0 +1,10 @@
+2026-11-29 01:50:12,341 [INFO] celery.worker.strategy: Received task: tasks.sync_user_analytics[8b2e590]
+2026-11-29 01:50:12,892 [INFO] urllib3.connectionpool: Starting new HTTPS connection (1): api.partner-service.internal:443
+2026-11-29 01:50:14,105 [ERROR] celery.app.trace: Task tasks.sync_user_analytics[8b2e590] raised unexpected: KeyError('user_metadata')
+Traceback (most recent call last):
+  File "/srv/app/workers/tasks.py", line 48, in sync_user_analytics
+    payload = parse_analytics_event(raw_event)
+  File "/srv/app/services/analytics_parser.py", line 112, in parse_analytics_event
+    user_id = raw_event['user_metadata']['id']
+KeyError: 'user_metadata'
+2026-11-29 01:50:14,110 [WARNING] celery.worker.consumer: Worker failed to process task. Retrying in 60s (Attempt 1/3)

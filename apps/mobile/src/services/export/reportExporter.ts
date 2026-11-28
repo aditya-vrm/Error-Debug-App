@@ -59,6 +59,18 @@ export class ReportExporter {
         });
         md += `\n`;
       }
+
+      if (c.unresolvableStrategy) {
+        md += `#### If This Error Cannot Be Solved Directly in Code:\n`;
+        md += `${c.unresolvableStrategy.overview}\n\n`;
+        c.unresolvableStrategy.actions.forEach((act) => {
+          md += `- **${act.heading}**: ${act.description}\n`;
+          if (act.codeSnippet) {
+            md += `\`\`\`${result.language}\n${act.codeSnippet}\n\`\`\`\n`;
+          }
+        });
+        md += `\n`;
+      }
     });
 
     md += `## Original Error Excerpt\n`;

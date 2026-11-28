@@ -53,10 +53,17 @@ export class AnalysisService {
       // If rules returned an unknown/ambiguous category, utilize ML's prediction
       if (
         result.category === 'Unknown / Ambiguous' ||
-        result.category === 'Uncategorized Error'
+        result.category === 'Uncategorized Error' ||
+        result.category.includes('Uncategorized')
       ) {
-        result.category = mlPrediction.category;
-        if (result.candidates.length === 0 || result.candidates[0].scoreLabel === 'Tentative') {
+        if (mlPrediction.category && mlPrediction.category !== 'Unknown / Ambiguous') {
+          result.category = mlPrediction.category;
+        }
+        if (
+          result.candidates.length === 0 ||
+          result.candidates[0].scoreLabel === 'Tentative' ||
+          result.candidates[0].scoreLabel === 'Heuristic Fallback'
+        ) {
           // Prepend top ML candidate
           result.candidates = [...mlPrediction.candidates, ...result.candidates];
         }

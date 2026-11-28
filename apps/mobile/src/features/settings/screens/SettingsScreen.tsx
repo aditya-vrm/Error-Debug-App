@@ -15,7 +15,7 @@ import { Badge } from '../../../components/common/Badge';
 import { Button } from '../../../components/common/Button';
 import { AnalysisRepository } from '../../../database/AnalysisRepository';
 import { ENGINE_VERSION } from '../../../services/diagnostics/diagnosticEngine';
-import { KNOWLEDGE_BASE_VERSION } from '../../../services/knowledge/knowledgeBase';
+import { DIAGNOSTIC_RULES, KNOWLEDGE_BASE_VERSION } from '../../../services/knowledge/knowledgeBase';
 import { Spacing, Typography, BorderRadius } from '../../../theme';
 
 export const SettingsScreen: React.FC = () => {
@@ -100,7 +100,7 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.infoLabel, { color: colors.textMuted }]}>
               Diagnostic Engine
             </Text>
-            <Badge label={`v${ENGINE_VERSION} Rules`} variant="primary" size="sm" />
+            <Badge label={`v${ENGINE_VERSION} Hybrid`} variant="primary" size="sm" />
           </View>
 
           <View style={styles.infoRow}>
@@ -108,7 +108,7 @@ export const SettingsScreen: React.FC = () => {
               Knowledge Base
             </Text>
             <Text style={[styles.infoValue, { color: colors.text }]}>
-              v{KNOWLEDGE_BASE_VERSION} (Bundled Offline)
+              v{KNOWLEDGE_BASE_VERSION} ({DIAGNOSTIC_RULES.length} Bug Families)
             </Text>
           </View>
 
@@ -116,11 +116,11 @@ export const SettingsScreen: React.FC = () => {
             <Text style={[styles.infoLabel, { color: colors.textMuted }]}>
               ML Inference Pipeline
             </Text>
-            <Badge label="Adapter Ready" variant="success" size="sm" />
+            <Badge label="TF-IDF + Naive Bayes Active" variant="success" size="sm" />
           </View>
 
           <Text style={[styles.noteText, { color: colors.textMuted }]}>
-            The architecture supports drop-in replacement with a custom scikit-learn / ONNX model via the InferenceEngine interface.
+            100% on-device offline inference engine combining {DIAGNOSTIC_RULES.length} deterministic bug family rules with statistical token classification and dynamic unhandled error recovery.
           </Text>
         </Card>
 

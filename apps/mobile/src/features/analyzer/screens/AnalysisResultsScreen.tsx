@@ -19,6 +19,7 @@ import { EvidenceSection } from '../../../components/results/EvidenceSection';
 import { ReportExporter } from '../../../services/export/reportExporter';
 import { AnalysisRepository } from '../../../database/AnalysisRepository';
 import { Spacing, Typography, BorderRadius } from '../../../theme';
+import { extractErrorHeadline, formatLocation } from '../../../utils/formatters';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AnalysisResult'>;
 
@@ -93,7 +94,23 @@ export const AnalysisResultsScreen: React.FC<Props> = ({ navigation, route }) =>
           <Text style={[styles.summaryHeading, { color: colors.textSecondary }]}>
             DIAGNOSTIC SUMMARY
           </Text>
-          <Text style={[styles.summaryText, { color: colors.text }]}>
+          <Text style={[styles.headlineText, { color: colors.text }]}>
+            {result.headline || extractErrorHeadline(result.parsedInfo, result.candidates[0]?.title)}
+          </Text>
+          {result.parsedInfo.rootFile ? (
+            <View
+              style={[
+                styles.locationPill,
+                { backgroundColor: colors.surfaceVariant, borderColor: colors.surfaceBorder },
+              ]}
+            >
+              <Ionicons name="location-outline" size={14} color={colors.primaryLight} />
+              <Text style={[styles.locationText, { color: colors.primaryLight }]}>
+                {formatLocation(result.parsedInfo.rootFile, result.parsedInfo.rootLine)}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
             {result.summary}
           </Text>
           <Text style={[styles.engineStamp, { color: colors.textMuted }]}>
@@ -197,10 +214,30 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: Spacing.xs,
   },
+  headlineText: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: Spacing.xs,
+  },
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+    marginBottom: Spacing.sm,
+  },
+  locationText: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
   summaryText: {
-    ...Typography.bodyLarge,
-    fontWeight: '600',
-    lineHeight: 22,
+    ...Typography.bodyMedium,
+    lineHeight: 20,
   },
   engineStamp: {
     fontSize: 11,

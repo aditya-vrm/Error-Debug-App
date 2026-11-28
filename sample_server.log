@@ -1,0 +1,13 @@
+[2026-11-29T01:45:10.102Z] INFO  [Server]: Starting production API gateway on port 8080...
+[2026-11-29T01:45:10.450Z] INFO  [Database]: Connected to PostgreSQL cluster at 10.0.4.12:5432 (pool size: 20)
+[2026-11-29T01:45:12.890Z] INFO  [AuthService]: Public key rotation initialized.
+[2026-11-29T01:45:22.311Z] INFO  [HTTP]: GET /api/v1/healthcheck - 200 OK (4ms)
+[2026-11-29T01:45:25.782Z] INFO  [HTTP]: POST /api/v1/users/login - 200 OK (42ms)
+[2026-11-29T01:45:30.914Z] WARN  [Database]: Connection latency spiked to 240ms on slave-replica-01
+[2026-11-29T01:45:35.120Z] ERROR [OrderService]: Unhandled promise rejection during checkout transaction
+KnexTimeoutError: Knex: Timeout acquiring a connection. The pool is probably full. Are you missing a .transacting(trx) or forgetting to close connections?
+    at Client_PG.acquireConnection (/app/node_modules/knex/lib/client.js:312:26)
+    at async Runner.ensureConnection (/app/node_modules/knex/lib/execution/runner.js:287:24)
+    at async OrderRepository.createOrder (/app/src/repositories/OrderRepository.ts:84:18)
+    at async CheckoutController.processPayment (/app/src/controllers/CheckoutController.ts:142:12)
+[2026-11-29T01:45:35.125Z] FATAL [Server]: Worker process 4821 terminated with exit code 1

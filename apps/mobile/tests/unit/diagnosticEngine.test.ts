@@ -21,6 +21,8 @@ describe('RuleBasedDiagnosticEngine', () => {
     expect(topCandidate.evidence.some((e) => e.kind === 'exception')).toBe(true);
     expect(result.limitations.length).toBeGreaterThan(0);
     expect(result.engineType).toBe('rules');
+    expect(topCandidate.unresolvableStrategy).toBeDefined();
+    expect(topCandidate.unresolvableStrategy?.actions.length).toBeGreaterThan(0);
   });
 
   it('diagnoses Python NoneType AttributeError with high confidence', () => {
@@ -38,14 +40,53 @@ AttributeError: 'NoneType' object has no attribute 'send'`;
     expect(result.candidates[0].title).toContain('Function Returned None');
   });
 
-  it('provides honest fallback when error signature is unknown', () => {
-    const rawError = 'SomeCompletelyUnknownCustomAppError: unexpected state occurred in custom logic';
+  it('diagnoses Syntax & Build errors', () => {
+    const rawError = `SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON
+    at JSON.parse (<anonymous>)`;
+
+    const parsed = StackTraceParser.parse(rawError);
+    const request: AnalysisRequest = { text: rawError, language: parsed.language };
+
+    const result = RuleBasedDiagnosticEngine.diagnose(request, parsed);
+    expect(result.category).toMatch(/Syntax|JSON/);
+    expect(result.candidates.length).toBeGreaterThan(0);
+  });
+
+  it('diagnoses Unhandled Promise Rejections', () => {
+    const rawError = `UnhandledPromiseRejection: This error originated either by throwing inside of an async function without a catch block
+    at fetchUser (src/api/client.ts:34:10)`;
+
+    const parsed = StackTraceParser.parse(rawError);
+    const request: AnalysisRequest = { text: rawError, language: parsed.language };
+
+    const result = RuleBasedDiagnosticEngine.diagnose(request, parsed);
+    expect(result.category).toBe('Asynchronous & Promise Error');
+    expect(result.candidates[0].title).toContain('Asynchronous Function Invoked Without Try/Catch');
+  });
+
+  it('diagnoses CORS policy violations', () => {
+    const rawError = `Access to fetch at 'https://api.example.com' from origin 'http://localhost:3000' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present`;
+
+    const parsed = StackTraceParser.parse(rawError);
+    const request: AnalysisRequest = { text: rawError, language: parsed.language };
+
+    const result = RuleBasedDiagnosticEngine.diagnose(request, parsed);
+    expect(result.category).toBe('CORS & Security Policy');
+    expect(result.candidates[0].title).toContain('Access-Control-Allow-Origin');
+  });
+
+  it('provides dynamic heuristic fallback and unresolvable strategy when error signature is unknown', () => {
+    const rawError = 'CustomBillingException: Stripe webhook signature failed at /Users/dev/project/src/billing.ts:45:10';
     const parsed = StackTraceParser.parse(rawError);
     const request: AnalysisRequest = { text: rawError, language: parsed.language };
 
     const result = RuleBasedDiagnosticEngine.diagnose(request, parsed);
 
-    expect(result.category).toContain('Uncategorized');
+    expect(result.category).toContain('CustomBillingException');
     expect(result.candidates[0].scoreLabel).toBe('Heuristic Fallback');
+    expect(result.candidates[0].suggestedRemedies?.length).toBeGreaterThan(0);
+    expect(result.candidates[0].unresolvableStrategy).toBeDefined();
+    // Summary should never contain raw machine path
+    expect(result.summary).not.toContain('/Users/dev/project');
   });
 });

@@ -45,6 +45,18 @@ export interface SuggestedRemedy {
   docUrl?: string;
 }
 
+export interface UnresolvableAction {
+  heading: string;
+  description: string;
+  codeSnippet?: string;
+}
+
+export interface UnresolvableStrategy {
+  title: string;
+  overview: string;
+  actions: UnresolvableAction[];
+}
+
 export interface RootCauseCandidate {
   id: string;
   title: string;
@@ -54,6 +66,7 @@ export interface RootCauseCandidate {
   evidence: EvidenceItem[];
   suggestedChecks: SuggestedCheck[];
   suggestedRemedies?: SuggestedRemedy[];
+  unresolvableStrategy?: UnresolvableStrategy;
 }
 
 export interface ParsedStackFrame {
@@ -98,10 +111,12 @@ export interface AnalysisResult {
   createdAt: string;
   language: ProgrammingLanguage;
   category: string;
+  headline?: string;
   summary: string;
   originalInput: string;
   parsedInfo: ParsedErrorInfo;
   candidates: RootCauseCandidate[];
+  unresolvableStrategy?: UnresolvableStrategy;
   limitations: string[];
   engineType: 'rules' | 'development' | 'ml' | 'hybrid';
   engineVersion: string;

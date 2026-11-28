@@ -6,6 +6,7 @@ import { useTheme } from '../../app/providers/ThemeProvider';
 import { BorderRadius, Spacing, Typography } from '../../theme';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
+import { cleanFilePath, formatLocation } from '../../utils/formatters';
 
 export interface EvidenceSectionProps {
   parsedInfo: ParsedErrorInfo;
@@ -55,8 +56,7 @@ export const EvidenceSection: React.FC<EvidenceSectionProps> = ({
           >
             <Text style={[styles.factLabel, { color: colors.textMuted }]}>Origin Location</Text>
             <Text style={[styles.factValue, { color: colors.text }]}>
-              {parsedInfo.rootFile}
-              {parsedInfo.rootLine ? `:${parsedInfo.rootLine}` : ''}
+              {formatLocation(parsedInfo.rootFile, parsedInfo.rootLine)}
             </Text>
           </View>
         ) : null}
@@ -127,8 +127,7 @@ export const EvidenceSection: React.FC<EvidenceSectionProps> = ({
                 {frame.functionName || '<anonymous>'}
               </Text>
               <Text style={[styles.frameLocation, { color: colors.codeLineNumber }]}>
-                {frame.filePath || frame.fileName || frame.raw}
-                {frame.lineNumber ? `:${frame.lineNumber}` : ''}
+                {formatLocation(frame.filePath || frame.fileName, frame.lineNumber, frame.columnNumber) || frame.raw}
               </Text>
             </View>
           ))}

@@ -83,10 +83,11 @@ export const RankedCauseCard: React.FC<RankedCauseCardProps> = ({
 
       {expanded && (
         <View style={styles.details}>
+          {/* Troubleshooting Checks */}
           {candidate.suggestedChecks.length > 0 && (
             <View style={styles.section}>
               <Text style={[styles.sectionHeading, { color: colors.text }]}>
-                Troubleshooting Checks:
+                Troubleshooting Checklist:
               </Text>
               {candidate.suggestedChecks.map((check, idx) => (
                 <View
@@ -131,10 +132,11 @@ export const RankedCauseCard: React.FC<RankedCauseCardProps> = ({
             </View>
           )}
 
+          {/* Suggested Code Remedies */}
           {candidate.suggestedRemedies && candidate.suggestedRemedies.length > 0 && (
             <View style={styles.section}>
               <Text style={[styles.sectionHeading, { color: colors.text }]}>
-                Suggested Remedies:
+                Actionable Fixes & Code Remedies:
               </Text>
               {candidate.suggestedRemedies.map((remedy, idx) => (
                 <View
@@ -162,6 +164,53 @@ export const RankedCauseCard: React.FC<RankedCauseCardProps> = ({
                     >
                       <Text style={[styles.codeText, { color: colors.codeText }]}>
                         {remedy.codeSnippet}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* What if the error cannot be solved directly in code? */}
+          {candidate.unresolvableStrategy && (
+            <View style={styles.unresolvableSection}>
+              <View style={styles.unresolvableHeader}>
+                <Ionicons name="shield-checkmark" size={17} color={colors.warning} />
+                <Text style={[styles.unresolvableTitle, { color: colors.warning }]}>
+                  What to do if this error cannot be fixed in code?
+                </Text>
+              </View>
+              <Text style={[styles.unresolvableOverview, { color: colors.textSecondary }]}>
+                {candidate.unresolvableStrategy.overview}
+              </Text>
+
+              {candidate.unresolvableStrategy.actions.map((act, aIdx) => (
+                <View
+                  key={aIdx}
+                  style={[
+                    styles.unresolvableCard,
+                    {
+                      backgroundColor: colors.surfaceVariant,
+                      borderColor: colors.surfaceBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.actionHeading, { color: colors.text }]}>
+                    {act.heading}
+                  </Text>
+                  <Text style={[styles.actionDesc, { color: colors.textSecondary }]}>
+                    {act.description}
+                  </Text>
+                  {act.codeSnippet ? (
+                    <View
+                      style={[
+                        styles.codeBox,
+                        { backgroundColor: colors.codeBackground },
+                      ]}
+                    >
+                      <Text style={[styles.codeText, { color: colors.codeText }]}>
+                        {act.codeSnippet}
                       </Text>
                     </View>
                   ) : null}
@@ -283,5 +332,43 @@ const styles = StyleSheet.create({
   },
   codeText: {
     ...Typography.code,
+    fontSize: 12,
+  },
+  unresolvableSection: {
+    marginTop: Spacing.md,
+    paddingTop: Spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(245, 158, 11, 0.2)',
+  },
+  unresolvableHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  unresolvableTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
+  unresolvableOverview: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: Spacing.sm,
+  },
+  unresolvableCard: {
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    marginBottom: Spacing.sm,
+  },
+  actionHeading: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  actionDesc: {
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

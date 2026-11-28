@@ -21,6 +21,11 @@ import { EmptyState } from '../../../components/common/EmptyState';
 import { AnalysisResult, ProgrammingLanguage } from '../../../domain/types';
 import { AnalysisRepository } from '../../../database/AnalysisRepository';
 import { Spacing, Typography, BorderRadius } from '../../../theme';
+import {
+  extractErrorHeadline,
+  formatLocation,
+  formatTimeAgo,
+} from '../../../utils/formatters';
 
 export const HistoryScreen: React.FC = () => {
   const { colors } = useTheme();
@@ -28,7 +33,7 @@ export const HistoryScreen: React.FC = () => {
 
   const [history, setHistory] = useState<AnalysisResult[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'javascript' | 'python' | 'favorites'>('all');
+  const [selectedFilter, setSelectedFilter] = useState<'all' | 'javascript' | 'python' | 'network' | 'favorites'>('all');
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchHistory = useCallback(async () => {
@@ -36,7 +41,7 @@ export const HistoryScreen: React.FC = () => {
       const items = await AnalysisRepository.getInstance().list({
         searchQuery: searchQuery.trim() || undefined,
         language:
-          selectedFilter === 'javascript' || selectedFilter === 'python'
+          selectedFilter === 'javascript' || selectedFilter === 'python' || selectedFilter === 'network'
             ? (selectedFilter as ProgrammingLanguage)
             : undefined,
         isFavorite: selectedFilter === 'favorites' ? true : undefined,
@@ -95,6 +100,26 @@ export const HistoryScreen: React.FC = () => {
     );
   };
 
+  const getBadgeVariant = (category: string) => {
+    if (
+      category.includes('Runtime') ||
+      category.includes('Type') ||
+      category.includes('Memory') ||
+      category.includes('Syntax')
+    ) {
+      return 'critical';
+    }
+    if (
+      category.includes('Network') ||
+      category.includes('Gateway') ||
+      category.includes('Auth') ||
+      category.includes('CORS')
+    ) {
+      return 'warning';
+    }
+    return 'primary';
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.content}>
@@ -103,7 +128,7 @@ export const HistoryScreen: React.FC = () => {
           <Text style={[styles.title, { color: colors.text }]}>Analysis History</Text>
           {history.length > 0 && (
             <TouchableOpacity onPress={handleClearAll} style={styles.clearBtn}>
-              <Ionicons name="trash-outline" size={16} color={colors.critical} />
+              <Ionicons name="trash-outline" size={15} color={colors.critical} />
               <Text style={[styles.clearText, { color: colors.critical }]}>Clear All</Text>
             </TouchableOpacity>
           )}
@@ -143,6 +168,7 @@ export const HistoryScreen: React.FC = () => {
             { id: 'all', label: 'All' },
             { id: 'javascript', label: 'JavaScript' },
             { id: 'python', label: 'Python' },
+            { id: 'network', label: 'Network' },
             { id: 'favorites', label: 'Starred' },
           ].map((f) => {
             const isSelected = selectedFilter === f.id;
@@ -186,46 +212,73 @@ export const HistoryScreen: React.FC = () => {
               onActionPress={() => navigation.navigate('ErrorInput')}
             />
           ) : (
-            history.map((item) => (
-              <Card
-                key={item.id}
-                style={styles.card}
-                onPress={() => navigation.navigate('AnalysisResult', { result: item })}
-              >
-                <View style={styles.cardHeader}>
-                  <View style={styles.badgeGroup}>
-                    <Badge
-                      label={item.category}
-                      variant={item.category.includes('Runtime') ? 'critical' : 'primary'}
-                      size="sm"
-                    />
-                    <Badge label={item.language} variant="neutral" size="sm" />
-                    {item.isFavorite && (
-                      <Ionicons name="star" size={14} color={colors.warning} />
-                    )}
+            history.map((item) => {
+              const headline = item.headline || extractErrorHeadline(item.parsedInfo, item.candidates[0]?.title);
+              const locationStr = formatLocation(item.parsedInfo.rootFile, item.parsedInfo.rootLine);
+              const topCandidate = item.candidates[0];
+
+              return (
+                <Card
+                  key={item.id}
+                  style={styles.card}
+                  onPress={() => navigation.navigate('AnalysisResult', { result: item })}
+                >
+                  {/* Top: Category Badge, Lang Badge, Star & Delete */}
+                  <View style={styles.cardHeader}>
+                    <View style={styles.badgeGroup}>
+                      <Badge
+                        label={item.category}
+                        variant={getBadgeVariant(item.category)}
+                        size="sm"
+                      />
+                      <Badge label={item.language} variant="neutral" size="sm" />
+                      {item.isFavorite && (
+                        <Ionicons name="star" size={14} color={colors.warning} />
+                      )}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteItem(item.id)}
+                      style={styles.deleteIcon}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
                   </View>
-                  <TouchableOpacity
-                    onPress={() => handleDeleteItem(item.id)}
-                    style={styles.deleteIcon}
-                  >
-                    <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
-                  </TouchableOpacity>
-                </View>
 
-                <Text style={[styles.summary, { color: colors.text }]} numberOfLines={2}>
-                  {item.summary}
-                </Text>
+                  {/* Prominent Error Headline */}
+                  <Text style={[styles.errorHeadline, { color: colors.text }]} numberOfLines={2}>
+                    {headline}
+                  </Text>
 
-                <View style={styles.cardFooter}>
-                  <Text style={[styles.date, { color: colors.textMuted }]}>
-                    {new Date(item.createdAt).toLocaleString()}
-                  </Text>
-                  <Text style={[styles.causesCount, { color: colors.primaryLight }]}>
-                    {item.candidates.length} candidate(s) →
-                  </Text>
-                </View>
-              </Card>
-            ))
+                  {/* Clean Origin Location Chip */}
+                  {locationStr ? (
+                    <View style={styles.locationRow}>
+                      <Ionicons name="location-outline" size={13} color={colors.primaryLight} />
+                      <Text style={[styles.locationText, { color: colors.primaryLight }]} numberOfLines={1}>
+                        {locationStr}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {/* Root Cause Hypothesis */}
+                  {topCandidate ? (
+                    <Text style={[styles.causeSummary, { color: colors.textSecondary }]} numberOfLines={2}>
+                      {topCandidate.title}
+                    </Text>
+                  ) : null}
+
+                  {/* Card Footer */}
+                  <View style={styles.cardFooter}>
+                    <Text style={[styles.date, { color: colors.textMuted }]}>
+                      {formatTimeAgo(item.createdAt)}
+                    </Text>
+                    <Text style={[styles.causesCount, { color: colors.primaryLight }]}>
+                      {item.candidates.length} remedy candidate(s) →
+                    </Text>
+                  </View>
+                </Card>
+              );
+            })
           )}
         </ScrollView>
       </View>
@@ -246,6 +299,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.md,
+    paddingTop: Spacing.xs,
   },
   title: {
     ...Typography.titleMedium,
@@ -254,7 +308,10 @@ const styles = StyleSheet.create({
   clearBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
   },
   clearText: {
     fontSize: 12,
@@ -277,6 +334,7 @@ const styles = StyleSheet.create({
   },
   filtersRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.xs,
     marginBottom: Spacing.md,
   },
@@ -295,6 +353,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: Spacing.md,
+    padding: Spacing.md,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -310,22 +369,43 @@ const styles = StyleSheet.create({
   deleteIcon: {
     padding: 4,
   },
-  summary: {
-    ...Typography.bodyMedium,
+  errorHeadline: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 6,
+  },
+  locationText: {
+    fontSize: 12,
     fontWeight: '600',
-    marginVertical: 4,
+    fontFamily: 'monospace',
+  },
+  causeSummary: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: Spacing.xs,
   },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: Spacing.xs,
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(150, 150, 150, 0.1)',
   },
   date: {
-    fontSize: 11,
+    fontSize: 12,
+    fontWeight: '500',
   },
   causesCount: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });
