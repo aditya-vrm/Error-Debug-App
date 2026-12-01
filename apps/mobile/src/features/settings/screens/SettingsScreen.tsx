@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,40 +6,64 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Platform,
   Switch,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../../app/providers/ThemeProvider';
-import { Button } from '../../../components/common/Button';
 import { AnalysisRepository } from '../../../database/AnalysisRepository';
-import { ENGINE_VERSION } from '../../../services/diagnostics/diagnosticEngine';
 import { DIAGNOSTIC_RULES, KNOWLEDGE_BASE_VERSION } from '../../../services/knowledge/knowledgeBase';
-import { Spacing, Typography, BorderRadius } from '../../../theme';
+import { SettingsService, EngineMode } from '../../../services/settings/settingsService';
+import { Spacing, BorderRadius } from '../../../theme';
 
 export const SettingsScreen: React.FC = () => {
   const { colors, themeMode, setThemeMode } = useTheme();
+  const initial = SettingsService.getSettings();
 
-  // Local state for interactive Braun-Linear hardware settings
-  const [engineMode, setEngineMode] = useState<'hybrid' | 'rules' | 'ml'>('hybrid');
-  const [threshold, setThreshold] = useState(75);
-  const [maskTokens, setMaskTokens] = useState(true);
-  const [maskEnv, setMaskEnv] = useState(true);
-  const [maskPaths, setMaskPaths] = useState(true);
+  const [engineMode, setEngineMode] = useState<EngineMode>(initial.engineMode);
+  const [autoRedact, setAutoRedact] = useState<boolean>(initial.autoRedact);
+  const [savedCount, setSavedCount] = useState<number>(0);
+
+  const loadStats = useCallback(async () => {
+    try {
+      const records = await AnalysisRepository.getInstance().list(undefined, 200);
+      setSavedCount(records.length);
+    } catch {
+      setSavedCount(0);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadStats();
+    }, [loadStats])
+  );
+
+  const handleEngineModeChange = (mode: EngineMode) => {
+    setEngineMode(mode);
+    SettingsService.updateSettings({ engineMode: mode });
+  };
+
+  const handleAutoRedactToggle = (val: boolean) => {
+    setAutoRedact(val);
+    SettingsService.updateSettings({ autoRedact: val });
+  };
 
   const handleClearHistory = () => {
     Alert.alert(
-      'Purge SQLite History',
-      'Permanently delete all saved analyses and traces from your local device database?',
+      'Clear History',
+      'Permanently delete all saved error analyses from this device?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'PURGE ALL',
+          text: 'Clear All',
           style: 'destructive',
           onPress: async () => {
             await AnalysisRepository.getInstance().clearAll();
-            Alert.alert('Purged', 'Local SQLite history database has been purged.');
+            setSavedCount(0);
+            Alert.alert('Cleared', 'All saved analyses have been deleted.');
           },
         },
       ]
@@ -48,13 +72,17 @@ export const SettingsScreen: React.FC = () => {
 
   const handleExportLogs = async () => {
     try {
-      const records = await AnalysisRepository.getInstance().list();
-      Alert.alert(
-        'Export Logs',
-        `Ready to export ${records.length} analysis records in structured JSON format.`
-      );
+      const records = await AnalysisRepository.getInstance().list(undefined, 200);
+      if (records.length === 0) {
+        Alert.alert('Nothing to Export', 'No saved analyses found on device.');
+        return;
+      }
+      await Share.share({
+        title: 'DevTrace Analysis Export',
+        message: JSON.stringify(records, null, 2),
+      });
     } catch {
-      Alert.alert('Export Failed', 'Unable to retrieve SQLite records.');
+      Alert.alert('Export Failed', 'Unable to export saved records.');
     }
   };
 
@@ -64,274 +92,135 @@ export const SettingsScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Telemetry Header */}
-        <View style={styles.topTelemetryHeader}>
-          <View style={styles.brandRow}>
-            <View style={[styles.brandSquare, { backgroundColor: colors.primary }]} />
-            <Text style={[styles.brandTitle, { color: colors.text }]}>DEVTRACE</Text>
-            <Text style={[styles.brandDivider, { color: colors.surfaceBorder }]}>/</Text>
-            <Text style={[styles.brandSubtitle, { color: colors.textSecondary }]}>ENGINE SETTINGS</Text>
-          </View>
-        </View>
+        <Text style={[styles.screenTitle, { color: colors.text }]}>Settings</Text>
 
-        {/* SECTION 1: REDACTION RULES */}
-        <View style={styles.sectionGroup}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
-              REDACTION RULES
-            </Text>
-            <Text style={[styles.sectionTag, { color: colors.primary }]}>
-              SYS_AUTO_MASK
-            </Text>
-          </View>
-
-          <View style={[styles.hardwareTray, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
-            {/* Toggle 1: API Keys & Tokens */}
-            <View style={[styles.toggleRow, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}>
-              <View style={styles.toggleTextGroup}>
-                <Text style={[styles.toggleTitle, { color: colors.text }]}>API Keys & Tokens</Text>
-                <Text style={[styles.toggleDesc, { color: colors.textSecondary }]}>Bearer, OAuth, JWT, sk_live</Text>
-              </View>
-              <Switch
-                value={maskTokens}
-                onValueChange={setMaskTokens}
-                trackColor={{ false: colors.surfaceContainerHigh, true: colors.primary }}
-                thumbColor={maskTokens ? '#141413' : colors.textSecondary}
-              />
-            </View>
-
-            {/* Toggle 2: Environment Variables */}
-            <View style={[styles.toggleRow, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}>
-              <View style={styles.toggleTextGroup}>
-                <Text style={[styles.toggleTitle, { color: colors.text }]}>Environment Variables</Text>
-                <Text style={[styles.toggleDesc, { color: colors.textSecondary }]}>AWS_*, DATABASE_URL, *_SECRET</Text>
-              </View>
-              <Switch
-                value={maskEnv}
-                onValueChange={setMaskEnv}
-                trackColor={{ false: colors.surfaceContainerHigh, true: colors.primary }}
-                thumbColor={maskEnv ? '#141413' : colors.textSecondary}
-              />
-            </View>
-
-            {/* Toggle 3: IP & Machine File Paths */}
-            <View style={[styles.toggleRow, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}>
-              <View style={styles.toggleTextGroup}>
-                <Text style={[styles.toggleTitle, { color: colors.text }]}>IP & User Machine Paths</Text>
-                <Text style={[styles.toggleDesc, { color: colors.textSecondary }]}>IPv4/v6, /Users/* home prefixes</Text>
-              </View>
-              <Switch
-                value={maskPaths}
-                onValueChange={setMaskPaths}
-                trackColor={{ false: colors.surfaceContainerHigh, true: colors.primary }}
-                thumbColor={maskPaths ? '#141413' : colors.textSecondary}
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* SECTION 2: ENGINE CONFIGURATION */}
-        <View style={styles.sectionGroup}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
-              ENGINE CONFIGURATION
-            </Text>
-            <Text style={[styles.sectionTag, { color: colors.tertiary }]}>
-              MOD_HEURISTIC
-            </Text>
-          </View>
-
-          <View style={[styles.hardwareTray, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
-            {/* Segmented Control */}
-            <View style={[styles.segmentedTrack, { backgroundColor: colors.surfaceContainerLowest }]}>
-              {(['hybrid', 'rules', 'ml'] as const).map((mode) => {
-                const isSelected = engineMode === mode;
-                return (
-                  <TouchableOpacity
-                    key={mode}
-                    activeOpacity={0.7}
-                    onPress={() => setEngineMode(mode)}
-                    style={[
-                      styles.segmentBtn,
-                      isSelected && {
-                        backgroundColor: colors.surfaceContainerHigh,
-                        borderColor: colors.surfaceBorder,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        { color: isSelected ? colors.primary : colors.textSecondary },
-                      ]}
-                    >
-                      {mode.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Confidence Slider / Gauge */}
-            <View style={styles.potentiometerBox}>
-              <View style={styles.potentiometerHeader}>
-                <Text style={[styles.potentiometerTitle, { color: colors.text }]}>
-                  Confidence Calibration Threshold
-                </Text>
-                <Text style={[styles.potentiometerVal, { color: colors.primary }]}>
-                  {threshold}%
-                </Text>
-              </View>
-
-              <View style={[styles.gaugeTrack, { backgroundColor: colors.surfaceContainerLowest }]}>
-                <View
+        {/* Appearance */}
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Appearance</Text>
+        <View style={[styles.card, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
+          <View style={[styles.segmentedTrack, { backgroundColor: colors.surfaceContainerLowest }]}>
+            {[
+              { id: 'dark', label: 'Dark' },
+              { id: 'light', label: 'Light' },
+              { id: 'system', label: 'System' },
+            ].map((t) => {
+              const isSelected = themeMode === t.id;
+              return (
+                <TouchableOpacity
+                  key={t.id}
+                  activeOpacity={0.75}
+                  onPress={() => setThemeMode(t.id as any)}
                   style={[
-                    styles.gaugeFill,
-                    {
-                      width: `${threshold}%`,
-                      backgroundColor: colors.primary,
+                    styles.segmentBtn,
+                    isSelected && {
+                      backgroundColor: colors.surfaceContainerHigh,
                     },
                   ]}
-                />
-              </View>
-
-              {/* Tick Notches (Dieter Rams look) */}
-              <View style={styles.notchRow}>
-                {[50, 60, 70, 75, 80, 90, 95].map((val) => (
-                  <TouchableOpacity
-                    key={val}
-                    onPress={() => setThreshold(val)}
-                    style={styles.notchTouch}
-                  >
-                    <View
-                      style={[
-                        styles.notchLine,
-                        {
-                          backgroundColor: threshold >= val ? colors.primary : colors.surfaceBorder,
-                          height: val === 75 ? 8 : 5,
-                        },
-                      ]}
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            {/* Version Telemetry */}
-            <View style={[styles.versionStrip, { borderTopColor: colors.surfaceBorder }]}>
-              <Text style={[styles.versionLabel, { color: colors.textMuted }]}>
-                KNOWLEDGE BASE: v{KNOWLEDGE_BASE_VERSION} ({DIAGNOSTIC_RULES.length} BUG FAMILIES)
-              </Text>
-              <Text style={[styles.versionLabel, { color: colors.tertiary }]}>
-                ML: ON-DEVICE TF-IDF NB
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* SECTION 3: STORAGE (SQLite) */}
-        <View style={styles.sectionGroup}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
-              STORAGE (SQLITE)
-            </Text>
-            <Text style={[styles.sectionTag, { color: colors.textSecondary }]}>
-              WAL_MODE
-            </Text>
-          </View>
-
-          <View style={[styles.hardwareTray, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
-            <View style={styles.storageMeter}>
-              <View style={styles.storageHeader}>
-                <Text style={[styles.storageLabel, { color: colors.textSecondary }]}>
-                  ALLOCATED_SPACE
-                </Text>
-                <Text style={[styles.storageValue, { color: colors.text }]}>
-                  14.2 MB / 128 MB
-                </Text>
-              </View>
-              <View style={[styles.storageTrack, { backgroundColor: colors.surfaceContainerLowest }]}>
-                <View style={[styles.storageFill, { width: '11%', backgroundColor: colors.secondary }]} />
-              </View>
-            </View>
-
-            {/* Export Action */}
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleExportLogs}
-              style={[styles.actionRowBtn, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}
-            >
-              <View style={styles.actionRowLeft}>
-                <Ionicons name="download-outline" size={16} color={colors.textSecondary} />
-                <Text style={[styles.actionRowText, { color: colors.text }]}>Export Logs</Text>
-              </View>
-              <Text style={[styles.actionFormat, { color: colors.textSecondary, backgroundColor: colors.surfaceContainer }]}>
-                .JSON
-              </Text>
-            </TouchableOpacity>
-
-            {/* Purge Action */}
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleClearHistory}
-              style={[styles.actionRowBtn, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}
-            >
-              <View style={styles.actionRowLeft}>
-                <Ionicons name="trash-outline" size={16} color={colors.critical} />
-                <Text style={[styles.actionRowText, { color: colors.critical }]}>Purge History</Text>
-              </View>
-              <Text style={[styles.actionFormat, { color: colors.critical, backgroundColor: colors.surfaceContainer }]}>
-                PURGE
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* SECTION 4: APPEARANCE */}
-        <View style={styles.sectionGroup}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
-              APPEARANCE
-            </Text>
-            <Text style={[styles.sectionTag, { color: colors.textSecondary }]}>
-              THEME_SPEC
-            </Text>
-          </View>
-
-          <View style={[styles.hardwareTray, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
-            <View style={[styles.segmentedTrack, { backgroundColor: colors.surfaceContainerLowest }]}>
-              {[
-                { id: 'dark', label: 'WARM CHARCOAL' },
-                { id: 'light', label: 'PRECISION LIGHT' },
-                { id: 'system', label: 'SYSTEM' },
-              ].map((t) => {
-                const isSelected = themeMode === t.id;
-                return (
-                  <TouchableOpacity
-                    key={t.id}
-                    activeOpacity={0.7}
-                    onPress={() => setThemeMode(t.id as any)}
+                >
+                  <Text
                     style={[
-                      styles.segmentBtn,
-                      isSelected && {
-                        backgroundColor: colors.surfaceContainerHigh,
-                        borderColor: colors.surfaceBorder,
-                      },
+                      styles.segmentText,
+                      { color: isSelected ? colors.primary : colors.textSecondary },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        { color: isSelected ? colors.primary : colors.textSecondary },
-                      ]}
-                    >
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                    {t.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
+        </View>
+
+        {/* Engine & Privacy */}
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Diagnostic Engine</Text>
+        <View style={[styles.card, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
+          <Text style={[styles.fieldLabel, { color: colors.text }]}>Prediction Mode</Text>
+          <View style={[styles.segmentedTrack, { backgroundColor: colors.surfaceContainerLowest, marginBottom: Spacing.md }]}>
+            {[
+              { id: 'hybrid' as const, label: 'Hybrid' },
+              { id: 'rules' as const, label: 'Rules' },
+              { id: 'ml' as const, label: 'ML Only' },
+            ].map((m) => {
+              const isSelected = engineMode === m.id;
+              return (
+                <TouchableOpacity
+                  key={m.id}
+                  activeOpacity={0.75}
+                  onPress={() => handleEngineModeChange(m.id)}
+                  style={[
+                    styles.segmentBtn,
+                    isSelected && { backgroundColor: colors.surfaceContainerHigh },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      { color: isSelected ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    {m.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={[styles.rowBetween, { borderTopColor: colors.surfaceBorder, borderTopWidth: 1, paddingTop: Spacing.sm }]}>
+            <View style={styles.rowTextGroup}>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>Hide Secrets Automatically</Text>
+              <Text style={[styles.rowSub, { color: colors.textSecondary }]}>
+                Mask API keys, passwords, and tokens before saving
+              </Text>
+            </View>
+            <Switch
+              value={autoRedact}
+              onValueChange={handleAutoRedactToggle}
+              trackColor={{ false: colors.surfaceContainerHigh, true: colors.primary }}
+              thumbColor={autoRedact ? '#141413' : colors.textSecondary}
+            />
+          </View>
+        </View>
+
+        {/* Local Storage */}
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Local Storage</Text>
+        <View style={[styles.card, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
+          <View style={styles.statsRow}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>Saved Analyses</Text>
+            <Text style={[styles.statsCount, { color: colors.primary }]}>{savedCount} records</Text>
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={handleExportLogs}
+            style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}
+          >
+            <View style={styles.actionLeft}>
+              <Ionicons name="share-outline" size={16} color={colors.text} />
+              <Text style={[styles.actionText, { color: colors.text }]}>Export Saved History (JSON)</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={handleClearHistory}
+            style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.surfaceBorder }]}
+          >
+            <View style={styles.actionLeft}>
+              <Ionicons name="trash-outline" size={16} color={colors.critical} />
+              <Text style={[styles.actionText, { color: colors.critical }]}>Clear All History</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* About */}
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>About Engine</Text>
+        <View style={[styles.card, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}>
+          <Text style={[styles.aboutText, { color: colors.textSecondary }]}>
+            Knowledge Base v{KNOWLEDGE_BASE_VERSION} • {DIAGNOSTIC_RULES.length} Bug Categories
+          </Text>
+          <Text style={[styles.aboutSub, { color: colors.textMuted }]}>
+            100% offline processing on device using deterministic rules and TF-IDF Naive Bayes ML. No data leaves your phone.
+          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -346,216 +235,97 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     paddingBottom: Spacing.xxxl,
   },
-  topTelemetryHeader: {
-    marginBottom: Spacing.md,
+  screenTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: Spacing.lg,
     paddingTop: Spacing.xs,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  brandSquare: {
-    width: 9,
-    height: 9,
-    borderRadius: 2,
-  },
-  brandTitle: {
+  sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 1.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  brandDivider: {
-    fontSize: 13,
-    fontWeight: '300',
-  },
-  brandSubtitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  sectionGroup: {
-    marginBottom: Spacing.lg,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: Spacing.xs,
   },
-  sectionHeading: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  sectionTag: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  hardwareTray: {
-    borderRadius: BorderRadius.sm,
+  card: {
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
-    padding: Spacing.sm,
-    gap: Spacing.xs,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
   },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.sm,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-  },
-  toggleTextGroup: {
-    flex: 1,
-    paddingRight: Spacing.sm,
-  },
-  toggleTitle: {
+  fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    marginBottom: 2,
-  },
-  toggleDesc: {
-    fontSize: 11,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    marginBottom: Spacing.xs,
   },
   segmentedTrack: {
     flexDirection: 'row',
     padding: 3,
     borderRadius: BorderRadius.sm,
-    gap: 3,
+    gap: 4,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: BorderRadius.sm,
     alignItems: 'center',
-    justifyContent: 'center',
   },
   segmentText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  potentiometerBox: {
-    paddingVertical: Spacing.xs,
-    paddingHorizontal: Spacing.xs,
-  },
-  potentiometerHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  potentiometerTitle: {
     fontSize: 12,
-    fontWeight: '600',
-  },
-  potentiometerVal: {
-    fontSize: 13,
-    fontWeight: '800',
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  gaugeTrack: {
-    height: 7,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  gaugeFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  notchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-    marginTop: 6,
-  },
-  notchTouch: {
-    padding: 4,
-    alignItems: 'center',
-  },
-  notchLine: {
-    width: 2,
-    borderRadius: 1,
-  },
-  versionStrip: {
-    marginTop: Spacing.xs,
-    paddingTop: Spacing.xs,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 4,
-  },
-  versionLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  storageMeter: {
-    padding: Spacing.xs,
-    marginBottom: 4,
-  },
-  storageHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  storageLabel: {
-    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
-  storageValue: {
-    fontSize: 11,
-    fontWeight: '600',
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  storageTrack: {
-    height: 5,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  storageFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  actionRowBtn: {
+  rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
+    gap: Spacing.sm,
+  },
+  rowTextGroup: {
+    flex: 1,
+  },
+  rowTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  rowSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
+  statsCount: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 11,
     paddingHorizontal: Spacing.sm,
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
+    marginTop: Spacing.xs,
   },
-  actionRowLeft: {
+  actionLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  actionRowText: {
+  actionText: {
     fontSize: 13,
     fontWeight: '600',
   },
-  actionFormat: {
-    fontSize: 10,
-    fontWeight: '700',
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-    borderRadius: 3,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  aboutText: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  aboutSub: {
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

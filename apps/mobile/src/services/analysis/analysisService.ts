@@ -1,9 +1,11 @@
 import { AnalysisRequest, AnalysisResult, ProgrammingLanguage } from '../../domain/types';
 import { StackTraceParser } from '../parsing/stackTraceParser';
-import { RuleBasedDiagnosticEngine } from '../diagnostics/diagnosticEngine';
+import { ENGINE_VERSION, RuleBasedDiagnosticEngine } from '../diagnostics/diagnosticEngine';
 import { activeInferenceEngine } from '../inference';
 import { SecretRedactor } from '../../utils/redaction';
 import { AnalysisRepository } from '../../database/AnalysisRepository';
+import { SettingsService } from '../settings/settingsService';
+import { extractErrorHeadline, formatLocation } from '../../utils/formatters';
 
 export class AnalysisService {
   private static readonly MAX_INPUT_CHARS = 100_000; // 100k character limit
@@ -28,51 +30,83 @@ export class AnalysisService {
       );
     }
 
-    // 1. Redact secrets, keys, and tokens for privacy
-    const redactionResult = SecretRedactor.redact(trimmed);
+    const settings = SettingsService.getSettings();
+
+    // 1. Redact secrets, keys, and tokens when enabled
+    const redactionResult = settings.autoRedact
+      ? SecretRedactor.redact(trimmed)
+      : { text: trimmed, hasRedactions: false, redactedTypes: [] };
 
     // 2. Parse structured stack frames & exceptions
     const parsed = StackTraceParser.parse(redactionResult.text, suggestedLang);
     parsed.isRedacted = redactionResult.hasRedactions;
 
-    // 3. Request object
     const request: AnalysisRequest = {
       text: redactionResult.text,
       language: parsed.language,
     };
 
-    // 4. Run rule-based diagnostic engine
-    const result = RuleBasedDiagnosticEngine.diagnose(request, parsed);
+    let result: AnalysisResult;
 
-    // 5. Augment with custom on-device ML model inference
-    try {
+    if (settings.engineMode === 'ml') {
       const mlPrediction = await activeInferenceEngine.predict(request, parsed);
-      result.modelVersion = `${activeInferenceEngine.identifier}@${activeInferenceEngine.version}`;
-      result.engineType = 'hybrid';
+      const topCandidate = mlPrediction.candidates[0];
+      const cleanLoc = formatLocation(parsed.rootFile, parsed.rootLine);
+      const headline = extractErrorHeadline(parsed, topCandidate?.title);
+      result = {
+        id: `analysis_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        createdAt: new Date().toISOString(),
+        language: parsed.language,
+        category: mlPrediction.category,
+        headline,
+        summary: cleanLoc
+          ? `${topCandidate?.title || mlPrediction.category} at ${cleanLoc}. ${topCandidate?.explanation || ''}`
+          : `${topCandidate?.title || mlPrediction.category}. ${topCandidate?.explanation || ''}`,
+        originalInput: redactionResult.text,
+        parsedInfo: parsed,
+        candidates: mlPrediction.candidates,
+        limitations: [
+          'Predicted 100% offline using on-device TF-IDF Multinomial Naive Bayes.',
+          'No cloud servers or external APIs were contacted.',
+        ],
+        engineType: 'ml',
+        engineVersion: `v${ENGINE_VERSION} (On-Device ML)`,
+        modelVersion: `${activeInferenceEngine.identifier}@${activeInferenceEngine.version}`,
+      };
+    } else {
+      // Rules baseline
+      result = RuleBasedDiagnosticEngine.diagnose(request, parsed);
 
-      // If rules returned an unknown/ambiguous category, utilize ML's prediction
-      if (
-        result.category === 'Unknown / Ambiguous' ||
-        result.category === 'Uncategorized Error' ||
-        result.category.includes('Uncategorized')
-      ) {
-        if (mlPrediction.category && mlPrediction.category !== 'Unknown / Ambiguous') {
-          result.category = mlPrediction.category;
-        }
-        if (
-          result.candidates.length === 0 ||
-          result.candidates[0].scoreLabel === 'Tentative' ||
-          result.candidates[0].scoreLabel === 'Heuristic Fallback'
-        ) {
-          // Prepend top ML candidate
-          result.candidates = [...mlPrediction.candidates, ...result.candidates];
+      // Augment with ML inference in hybrid mode
+      if (settings.engineMode === 'hybrid') {
+        try {
+          const mlPrediction = await activeInferenceEngine.predict(request, parsed);
+          result.modelVersion = `${activeInferenceEngine.identifier}@${activeInferenceEngine.version}`;
+          result.engineType = 'hybrid';
+
+          if (
+            result.category === 'Unknown / Ambiguous' ||
+            result.category === 'Uncategorized Error' ||
+            result.category.includes('Uncategorized')
+          ) {
+            if (mlPrediction.category && mlPrediction.category !== 'Unknown / Ambiguous') {
+              result.category = mlPrediction.category;
+            }
+            if (
+              result.candidates.length === 0 ||
+              result.candidates[0].scoreLabel === 'Tentative' ||
+              result.candidates[0].scoreLabel === 'Heuristic Fallback'
+            ) {
+              result.candidates = [...mlPrediction.candidates, ...result.candidates];
+            }
+          }
+        } catch (err) {
+          console.warn('ML inference evaluation fallback:', err);
         }
       }
-    } catch (err) {
-      console.warn('ML inference evaluation fallback:', err);
     }
 
-    // 6. Persist to local SQLite storage
+    // Persist to local SQLite storage
     if (saveToHistory) {
       try {
         await AnalysisRepository.getInstance().save(result);

@@ -7,6 +7,7 @@ import {
 } from '../../domain/types';
 import { DIAGNOSTIC_RULES, KNOWLEDGE_BASE_VERSION } from '../knowledge/knowledgeBase';
 import { cleanEmbeddedPaths, cleanFilePath, extractErrorHeadline, formatLocation } from '../../utils/formatters';
+import { buildSolutionStepsForCandidate } from './solutionBuilder';
 
 export const ENGINE_VERSION = '2.0.0';
 
@@ -235,8 +236,15 @@ export class RuleBasedDiagnosticEngine {
       }
     }
 
-    // Sort candidates descending by score
+    // Sort candidates descending by score and attach predictable step-by-step solution playbooks
     matchedCandidates.sort((a, b) => (b.score || 0) - (a.score || 0));
+    for (const candidate of matchedCandidates) {
+      candidate.solutionSteps = buildSolutionStepsForCandidate(
+        candidate,
+        parsedInfo,
+        detectedCategory
+      );
+    }
 
     // Summary generator - clean, informative, non-repetitive
     const topCandidate = matchedCandidates[0];

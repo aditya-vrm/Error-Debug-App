@@ -21,16 +21,16 @@ import { AnalysisService } from '../../../services/analysis/analysisService';
 import { DocumentReaderService } from '../../../services/file-import/documentReader';
 import { Button } from '../../../components/common/Button';
 import { Banner } from '../../../components/common/Banner';
-import { Spacing, Typography, BorderRadius } from '../../../theme';
+import { Spacing, BorderRadius } from '../../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ErrorInput'>;
 
 const LANGUAGES: Array<{ label: string; value: ProgrammingLanguage }> = [
-  { label: 'AUTO_DETECT', value: 'unknown' },
-  { label: 'JAVASCRIPT', value: 'javascript' },
-  { label: 'PYTHON', value: 'python' },
-  { label: 'NETWORK', value: 'network' },
-  { label: 'DATABASE', value: 'database' },
+  { label: 'Auto', value: 'unknown' },
+  { label: 'JavaScript', value: 'javascript' },
+  { label: 'Python', value: 'python' },
+  { label: 'Network', value: 'network' },
+  { label: 'Database', value: 'database' },
 ];
 
 export const ErrorInputScreen: React.FC<Props> = ({ navigation, route }) => {
@@ -95,10 +95,8 @@ export const ErrorInputScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const linesCount = text ? text.split('\n').length : 0;
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}
@@ -110,122 +108,90 @@ export const ErrorInputScreen: React.FC<Props> = ({ navigation, route }) => {
           {errorMessage && (
             <Banner
               type="critical"
-              title="Analysis Error"
+              title="Input Required"
               message={errorMessage}
               style={styles.banner}
             />
           )}
 
-          {/* Target Language Hardware Selector */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>
-                TARGET_LANGUAGE // CONTEXT
-              </Text>
-              <Text style={[styles.subLabel, { color: colors.tertiary }]}>
-                READY
-              </Text>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.langRow}>
-              {LANGUAGES.map((lang) => {
-                const isSelected = selectedLanguage === lang.value;
-                return (
-                  <TouchableOpacity
-                    key={lang.value}
-                    activeOpacity={0.7}
-                    onPress={() => setSelectedLanguage(lang.value)}
+          {/* Language Selection */}
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Language / Type</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.langRow}>
+            {LANGUAGES.map((lang) => {
+              const isSelected = selectedLanguage === lang.value;
+              return (
+                <TouchableOpacity
+                  key={lang.value}
+                  activeOpacity={0.75}
+                  onPress={() => setSelectedLanguage(lang.value)}
+                  style={[
+                    styles.langPill,
+                    {
+                      backgroundColor: isSelected ? colors.primary : colors.surfaceContainer,
+                      borderColor: isSelected ? colors.primary : colors.surfaceBorder,
+                    },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.langKeycap,
-                      {
-                        backgroundColor: isSelected ? colors.primary : colors.surfaceContainer,
-                        borderColor: isSelected ? colors.primaryDark : colors.surfaceBorder,
-                      },
+                      styles.langText,
+                      { color: isSelected ? '#141413' : colors.text },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.langText,
-                        { color: isSelected ? '#141413' : colors.text },
-                      ]}
-                    >
-                      {lang.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
+                    {lang.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
 
-          {/* Input Toolbar */}
+          {/* Input Header Toolbar */}
           <View style={styles.toolbar}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              STACK_INPUT // RECESSED_WELL
-            </Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Error Message or Stack Trace</Text>
             <View style={styles.toolButtons}>
               <TouchableOpacity
                 onPress={handlePaste}
-                style={[
-                  styles.miniKeycap,
-                  { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder },
-                ]}
+                style={[styles.toolBtn, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}
               >
-                <Ionicons name="clipboard-outline" size={13} color={colors.primary} />
-                <Text style={[styles.miniText, { color: colors.text }]}>PASTE</Text>
+                <Ionicons name="clipboard-outline" size={14} color={colors.primary} />
+                <Text style={[styles.toolBtnText, { color: colors.text }]}>Paste</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={handleImportFile}
-                style={[
-                  styles.miniKeycap,
-                  { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder },
-                ]}
+                style={[styles.toolBtn, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}
               >
-                <Ionicons name="folder-open-outline" size={13} color={colors.textSecondary} />
-                <Text style={[styles.miniText, { color: colors.text }]}>IMPORT</Text>
+                <Ionicons name="document-text-outline" size={14} color={colors.textSecondary} />
+                <Text style={[styles.toolBtnText, { color: colors.text }]}>Import</Text>
               </TouchableOpacity>
 
               {text.length > 0 && (
                 <TouchableOpacity
                   onPress={() => setText('')}
-                  style={[
-                    styles.miniKeycap,
-                    { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder },
-                  ]}
+                  style={[styles.toolBtn, { backgroundColor: colors.surfaceContainer, borderColor: colors.surfaceBorder }]}
                 >
-                  <Ionicons name="trash-outline" size={13} color={colors.critical} />
-                  <Text style={[styles.miniText, { color: colors.critical }]}>CLEAR</Text>
+                  <Ionicons name="close-outline" size={15} color={colors.critical} />
+                  <Text style={[styles.toolBtnText, { color: colors.critical }]}>Clear</Text>
                 </TouchableOpacity>
               )}
             </View>
           </View>
 
-          {/* Recessed Terminal Well Editor */}
+          {/* Clean Editor */}
           <View
             style={[
-              styles.terminalWell,
+              styles.editorBox,
               {
                 backgroundColor: colors.surfaceContainerLowest,
                 borderColor: colors.surfaceBorder,
               },
             ]}
           >
-            <View style={[styles.wellHeader, { borderBottomColor: colors.surfaceBorder }]}>
-              <View style={styles.wellDots}>
-                <View style={[styles.dot, { backgroundColor: colors.critical }]} />
-                <View style={[styles.dot, { backgroundColor: colors.warning }]} />
-                <View style={[styles.dot, { backgroundColor: colors.tertiary }]} />
-              </View>
-              <Text style={[styles.wellTitle, { color: colors.textMuted }]}>
-                {linesCount > 0 ? `${linesCount} LINES BUFFERED` : 'RAW_BUFFER // READY'}
-              </Text>
-            </View>
-
             <TextInput
               multiline
               autoCapitalize="none"
               autoCorrect={false}
-              placeholder="Paste stack trace, exception message, or crash log stream here..."
+              placeholder="Paste any error message, stack trace, or HTTP error here..."
               placeholderTextColor={colors.textMuted}
               value={text}
               onChangeText={(val) => {
@@ -237,22 +203,15 @@ export const ErrorInputScreen: React.FC<Props> = ({ navigation, route }) => {
             />
           </View>
 
-          {/* Telemetry info row */}
-          <View style={styles.metaRow}>
-            <Text style={[styles.metaText, { color: colors.textMuted }]}>
-              {text.length.toLocaleString()} BYTES IN BUFFER
+          <View style={styles.privacyRow}>
+            <Ionicons name="shield-checkmark-outline" size={14} color={colors.tertiary} />
+            <Text style={[styles.privacyText, { color: colors.textMuted }]}>
+              Processed 100% offline. API keys and local file paths are hidden automatically.
             </Text>
-            <View style={styles.redactionPill}>
-              <View style={[styles.miniShield, { backgroundColor: colors.tertiary }]} />
-              <Text style={[styles.metaText, { color: colors.tertiary }]}>
-                AUTO_REDACT ACTIVE
-              </Text>
-            </View>
           </View>
 
-          {/* Submit Action */}
           <Button
-            title={loading ? 'DIAGNOSING ENGINE...' : 'RUN DIAGNOSTIC INFERENCE'}
+            title={loading ? 'Finding Solution...' : 'Predict Cause & Solution'}
             icon={<Ionicons name="flash" size={16} color="#141413" />}
             onPress={handleAnalyze}
             size="lg"
@@ -280,42 +239,25 @@ const styles = StyleSheet.create({
   banner: {
     marginBottom: Spacing.md,
   },
-  section: {
-    marginBottom: Spacing.md,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.xs,
-  },
   label: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  subLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    marginBottom: Spacing.xs,
   },
   langRow: {
     flexDirection: 'row',
+    marginBottom: Spacing.md,
   },
-  langKeycap: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: BorderRadius.sm,
+  langPill: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: BorderRadius.full,
     borderWidth: 1,
-    marginRight: Spacing.xs,
+    marginRight: 8,
   },
   langText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontSize: 12,
+    fontWeight: '600',
   },
   toolbar: {
     flexDirection: 'row',
@@ -327,80 +269,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
   },
-  miniKeycap: {
+  toolBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
   },
-  miniText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  toolBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
-  terminalWell: {
+  editorBox: {
     borderRadius: BorderRadius.md,
     borderWidth: 1,
-    marginBottom: Spacing.xs,
-    overflow: 'hidden',
-  },
-  wellHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-  },
-  wellDots: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  wellTitle: {
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    padding: Spacing.sm,
+    minHeight: 220,
+    marginBottom: Spacing.sm,
   },
   input: {
-    minHeight: 240,
-    maxHeight: 380,
-    padding: Spacing.md,
-    fontSize: 12,
-    lineHeight: 18,
+    minHeight: 200,
+    fontSize: 13,
+    lineHeight: 20,
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
-  metaRow: {
+  privacyRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
     marginBottom: Spacing.lg,
-    paddingHorizontal: 2,
   },
-  metaText: {
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  },
-  redactionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  miniShield: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+  privacyText: {
+    fontSize: 12,
+    flex: 1,
   },
   submitButton: {
     marginTop: Spacing.xs,

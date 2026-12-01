@@ -33,6 +33,14 @@ describe('ReportExporter', () => {
               risk: 'low',
             },
           ],
+          solutionSteps: [
+            {
+              stepNumber: 1,
+              title: 'Open crashing line',
+              action: 'Add optional chaining (?.) before property access.',
+              expectedOutcome: 'Zero runtime crash.',
+            },
+          ],
         },
       ],
       limitations: ['100% offline heuristic analysis.'],
@@ -45,6 +53,8 @@ describe('ReportExporter', () => {
     expect(md).toContain('# Bug Root Cause Analysis Report');
     expect(md).toContain('Runtime / Type Error');
     expect(md).toContain('Uninitialized Asynchronous State');
+    expect(md).toContain('Step-by-Step Solution');
+    expect(md).toContain('Open crashing line');
     expect(md).toContain('src/components/UserList.tsx');
     expect(md).toContain('42');
     expect(md).toContain('100% offline heuristic analysis.');

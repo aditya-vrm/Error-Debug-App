@@ -38,6 +38,20 @@ export class ReportExporter {
       }
       md += `${c.explanation}\n\n`;
 
+      if (c.solutionSteps && c.solutionSteps.length > 0) {
+        md += `#### Step-by-Step Solution:\n`;
+        c.solutionSteps.forEach((step) => {
+          md += `${step.stepNumber}. **${step.title}**: ${step.action}\n`;
+          if (step.codeOrCommand) {
+            md += `\`\`\`${result.language}\n${step.codeOrCommand}\n\`\`\`\n`;
+          }
+          if (step.expectedOutcome) {
+            md += `   - *Expected Result:* ${step.expectedOutcome}\n`;
+          }
+        });
+        md += `\n`;
+      }
+
       if (c.suggestedChecks.length > 0) {
         md += `#### Troubleshooting Steps:\n`;
         c.suggestedChecks.forEach((check) => {

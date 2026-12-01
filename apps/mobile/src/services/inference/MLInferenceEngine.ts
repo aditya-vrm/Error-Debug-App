@@ -8,6 +8,7 @@ import {
 
 import vocabData from './artifacts/vocab.json';
 import modelData from './artifacts/model_weights.json';
+import { buildSolutionStepsForCandidate, getPlaybookForCategory } from '../diagnostics/solutionBuilder';
 
 interface VocabArtifact {
   vocabulary: Record<string, number>;
@@ -147,15 +148,17 @@ export class MLInferenceEngine implements InferenceEngine {
       scoreLabel = 'Moderate Match';
     }
 
-    // Build candidates from the top ranked categories
+    // Build candidates from the top ranked categories with complete step-by-step solutions
     const candidates: RootCauseCandidate[] = rankedPredictions.slice(0, 3).map((pred, i) => {
       const isTop = i === 0;
-      return {
+      const playbook = getPlaybookForCategory(pred.category);
+      const baseCandidate: RootCauseCandidate = {
         id: `ml-candidate-${i + 1}`,
         title: pred.category,
-        explanation: `Classified by custom on-device Machine Learning model (${this.identifier} v${this.version}) with ${(pred.probability * 100).toFixed(1)}% statistical probability based on extracted token features.`,
+        explanation: `Predicted by on-device ML (${this.identifier} v${this.version}) with ${(pred.probability * 100).toFixed(1)}% probability based on log keywords.`,
         score: Math.round(pred.probability * 100) / 100,
         scoreLabel: isTop ? scoreLabel : 'Tentative',
+        suggestedRemedies: playbook?.remedy ? [playbook.remedy] : undefined,
         suggestedChecks: [
           {
             title: `Verify ${pred.category} indicators`,
@@ -173,6 +176,8 @@ export class MLInferenceEngine implements InferenceEngine {
           value: tok,
         })),
       };
+      baseCandidate.solutionSteps = buildSolutionStepsForCandidate(baseCandidate, parsed, pred.category);
+      return baseCandidate;
     });
 
     return {

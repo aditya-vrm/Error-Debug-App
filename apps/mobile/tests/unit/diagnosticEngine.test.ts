@@ -18,6 +18,9 @@ describe('RuleBasedDiagnosticEngine', () => {
     const topCandidate = result.candidates[0];
     expect(topCandidate.title).toContain('Uninitialized Asynchronous State');
     expect(topCandidate.suggestedChecks.length).toBeGreaterThan(0);
+    expect(topCandidate.solutionSteps).toBeDefined();
+    expect(topCandidate.solutionSteps!.length).toBeGreaterThanOrEqual(3);
+    expect(topCandidate.solutionSteps![0].stepNumber).toBe(1);
     expect(topCandidate.evidence.some((e) => e.kind === 'exception')).toBe(true);
     expect(result.limitations.length).toBeGreaterThan(0);
     expect(result.engineType).toBe('rules');
@@ -85,6 +88,7 @@ AttributeError: 'NoneType' object has no attribute 'send'`;
     expect(result.category).toContain('CustomBillingException');
     expect(result.candidates[0].scoreLabel).toBe('Heuristic Fallback');
     expect(result.candidates[0].suggestedRemedies?.length).toBeGreaterThan(0);
+    expect(result.candidates[0].solutionSteps?.length).toBeGreaterThanOrEqual(3);
     expect(result.candidates[0].unresolvableStrategy).toBeDefined();
     // Summary should never contain raw machine path
     expect(result.summary).not.toContain('/Users/dev/project');

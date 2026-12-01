@@ -81,5 +81,7 @@ describe('MLInferenceEngine (On-Device Custom ML Model)', () => {
 
     expect(output.category).toBe('Runtime / Type Error');
     expect(output.confidenceScore).toBeGreaterThan(0.4);
+    expect(output.candidates[0].solutionSteps?.length).toBeGreaterThanOrEqual(3);
+    expect(output.candidates[0].suggestedRemedies?.length).toBeGreaterThan(0);
   });
 });

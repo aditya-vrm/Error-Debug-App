@@ -26,17 +26,15 @@ const MainTabs: React.FC = () => {
           backgroundColor: colors.surfaceContainer,
           borderTopColor: colors.surfaceBorder,
           borderTopWidth: 1,
-          height: 62,
+          height: 60,
           paddingBottom: 8,
           paddingTop: 6,
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
-          fontFamily: 'monospace',
           fontSize: 11,
           fontWeight: '600',
-          letterSpacing: 0.2,
         },
       }}
     >
@@ -44,9 +42,9 @@ const MainTabs: React.FC = () => {
         name="HomeTab"
         component={HomeScreen}
         options={{
-          tabBarLabel: 'DIAGNOSE',
+          tabBarLabel: 'Analyze',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="terminal-outline" size={size - 2} color={color} />
+            <Ionicons name="bug-outline" size={size - 2} color={color} />
           ),
         }}
       />
@@ -54,9 +52,9 @@ const MainTabs: React.FC = () => {
         name="HistoryTab"
         component={HistoryScreen}
         options={{
-          tabBarLabel: 'SQLITE',
+          tabBarLabel: 'History',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="server-outline" size={size - 2} color={color} />
+            <Ionicons name="time-outline" size={size - 2} color={color} />
           ),
         }}
       />
@@ -64,9 +62,9 @@ const MainTabs: React.FC = () => {
         name="SettingsTab"
         component={SettingsScreen}
         options={{
-          tabBarLabel: 'ENGINE',
+          tabBarLabel: 'Settings',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="hardware-chip-outline" size={size - 2} color={color} />
+            <Ionicons name="settings-outline" size={size - 2} color={color} />
           ),
         }}
       />
@@ -86,8 +84,7 @@ export const RootNavigator: React.FC = () => {
         },
         headerTintColor: colors.text,
         headerTitleStyle: {
-          fontFamily: 'monospace',
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: '700',
         },
         contentStyle: {
@@ -108,12 +105,12 @@ export const RootNavigator: React.FC = () => {
       <Stack.Screen
         name="ErrorInput"
         component={ErrorInputScreen}
-        options={{ title: 'DEVTRACE // INPUT_WELL' }}
+        options={{ title: 'Analyze Error' }}
       />
       <Stack.Screen
         name="AnalysisResult"
         component={AnalysisResultsScreen}
-        options={{ title: 'DEVTRACE // DIAGNOSIS' }}
+        options={{ title: 'Cause & Solution' }}
       />
     </Stack.Navigator>
   );

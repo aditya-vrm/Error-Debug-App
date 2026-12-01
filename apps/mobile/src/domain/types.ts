@@ -45,6 +45,14 @@ export interface SuggestedRemedy {
   docUrl?: string;
 }
 
+export interface SolutionStep {
+  stepNumber: number;
+  title: string;
+  action: string;
+  codeOrCommand?: string;
+  expectedOutcome?: string;
+}
+
 export interface UnresolvableAction {
   heading: string;
   description: string;
@@ -66,6 +74,7 @@ export interface RootCauseCandidate {
   evidence: EvidenceItem[];
   suggestedChecks: SuggestedCheck[];
   suggestedRemedies?: SuggestedRemedy[];
+  solutionSteps?: SolutionStep[];
   unresolvableStrategy?: UnresolvableStrategy;
 }
 
